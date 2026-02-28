@@ -29,6 +29,8 @@ import HabitDetails from './components/Habits/HabitDetails';
 import { setCurrentUser as setUserInStorage } from './utils/userUtils';
 import { getApiPath, getLocalesPath } from './config/paths';
 // Lazy load Tasks component to prevent issues with tags loading
+// === AVANCER SIMPLEMENT CUSTOM ROUTES ===
+const CustomRoutes = React.lazy(() => import('./custom/routes'));
 const Tasks = lazy(() => import('./components/Tasks'));
 
 const App: React.FC = () => {
@@ -294,6 +296,8 @@ const App: React.FC = () => {
                                     )
                                 }
                             />
+                            {/* === AVANCER SIMPLEMENT CUSTOM ROUTES === */}
+                            <Route path="/custom/*" element={<Suspense fallback={<div className="p-4">Loading...</div>}><CustomRoutes /></Suspense>} />
                             <Route path="*" element={<NotFound />} />
                         </Route>
                     </>

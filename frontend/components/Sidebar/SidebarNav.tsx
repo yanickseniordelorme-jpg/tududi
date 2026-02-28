@@ -171,6 +171,7 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
                     </li>
                 </React.Fragment>
             ))}
+            {/* === AVANCER SIMPLEMENT === */}
         </ul>
     );
 };

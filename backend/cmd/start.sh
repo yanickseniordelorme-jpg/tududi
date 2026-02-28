@@ -95,6 +95,17 @@ else
   echo "Migration failed, but continuing startup (may be expected for new installations)"
 fi
 
+# === AVANCER SIMPLEMENT CUSTOM MIGRATIONS ===
+if [ -d "custom/migrations" ] && [ "$(ls -A custom/migrations 2>/dev/null)" ]; then
+    echo "Running custom migrations..."
+    if npx sequelize-cli db:migrate --config config/database.js --migrations-path custom/migrations; then
+        echo "Custom migrations completed successfully"
+    else
+        echo "Custom migration failed!"
+        exit 1
+    fi
+fi
+
 if [ -n "${TUDUDI_USER_EMAIL:-}" ] && [ -n "${TUDUDI_USER_PASSWORD:-}" ]; then
   # Trim whitespace/carriage returns that may come from docker-compose env vars
   TUDUDI_USER_EMAIL=$(printf '%s' "$TUDUDI_USER_EMAIL" | tr -d '[:space:]')

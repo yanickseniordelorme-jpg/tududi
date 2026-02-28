@@ -226,6 +226,15 @@ if (API_VERSION && API_BASE_PATH !== '/api') {
 }
 routeBases.forEach(registerApiRoutes);
 
+// === AVANCER SIMPLEMENT CUSTOM MODULES ===
+try {
+    const customLoader = require('./custom/loader');
+    customLoader.registerRoutes(app, API_BASE_PATH, requireAuth);
+} catch (e) {
+    if (e.code !== 'MODULE_NOT_FOUND') throw e;
+    // custom/ absent = pas de modules custom, c'est OK
+}
+
 // SPA fallback
 app.get('*', (req, res) => {
     if (
