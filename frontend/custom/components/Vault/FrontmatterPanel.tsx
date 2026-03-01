@@ -1,0 +1,257 @@
+// === AVANCER SIMPLEMENT — Frontmatter Panel (Right Sidebar) ===
+import React, { useCallback } from 'react';
+import { XMarkIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
+import TypographySettings, { TypographyConfig } from './TypographySettings';
+import type { VaultFrontmatter } from '../../types/vault';
+import {
+    FRONTMATTER_TYPES,
+    FRONTMATTER_STATUTS,
+    FRONTMATTER_LANGUES,
+    STATUT_COLORS,
+} from '../../types/vault';
+
+interface FrontmatterPanelProps {
+    frontmatter: VaultFrontmatter;
+    onChange: (updated: VaultFrontmatter) => void;
+    isReadOnly?: boolean;
+    isCollapsed?: boolean;
+    onToggleCollapse?: () => void;
+    typoConfig?: TypographyConfig;
+    onTypoUpdate?: (key: keyof TypographyConfig, value: number) => void;
+    onTypoReset?: () => void;
+}
+
+export default function FrontmatterPanel({
+    frontmatter,
+    onChange,
+    isReadOnly = false,
+    isCollapsed = false,
+    onToggleCollapse,
+    typoConfig,
+    onTypoUpdate,
+    onTypoReset,
+}: FrontmatterPanelProps) {
+    const updateField = useCallback(
+        (field: string, value: unknown) => {
+            onChange({ ...frontmatter, [field]: value });
+        },
+        [frontmatter, onChange]
+    );
+
+    const handleAddTheme = useCallback(
+        (e: React.KeyboardEvent<HTMLInputElement>) => {
+            if (e.key === 'Enter') {
+                const input = e.currentTarget;
+                const value = input.value.trim();
+                if (value && !(frontmatter.thèmes || []).includes(value)) {
+                    updateField('thèmes', [...(frontmatter.thèmes || []), value]);
+                    input.value = '';
+                }
+                e.preventDefault();
+            }
+        },
+        [frontmatter.thèmes, updateField]
+    );
+
+    const handleRemoveTheme = useCallback(
+        (theme: string) => {
+            updateField(
+                'thèmes',
+                (frontmatter.thèmes || []).filter((t) => t !== theme)
+            );
+        },
+        [frontmatter.thèmes, updateField]
+    );
+
+    const statutColor = frontmatter.statut
+        ? STATUT_COLORS[frontmatter.statut] || ''
+        : '';
+
+    const inputClass =
+        'w-full rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 px-2 py-1 text-xs text-gray-900 dark:text-gray-100 focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50 transition-colors';
+    const labelClass = 'block text-[10px] uppercase tracking-wider font-medium text-gray-400 dark:text-gray-500 mb-0.5';
+
+    // Toggle button when collapsed
+    if (isCollapsed) {
+        return (
+            <button
+                onClick={onToggleCollapse}
+                className="absolute top-3 right-3 p-1.5 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors z-10"
+                title="Métadonnées"
+            >
+                <InformationCircleIcon className="h-5 w-5" />
+            </button>
+        );
+    }
+
+    return (
+        <div className="w-72 shrink-0 border-l border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 flex flex-col overflow-hidden">
+            {/* Header */}
+            <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 dark:border-gray-700">
+                <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Métadonnées
+                </span>
+                <button
+                    onClick={onToggleCollapse}
+                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                >
+                    <XMarkIcon className="h-3.5 w-3.5" />
+                </button>
+            </div>
+
+            {/* Fields */}
+            <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2.5">
+                {/* Title */}
+                <div>
+                    <label className={labelClass}>Titre</label>
+                    <input
+                        type="text"
+                        value={frontmatter.title || ''}
+                        onChange={(e) => updateField('title', e.target.value)}
+                        disabled={isReadOnly}
+                        placeholder="—"
+                        className={inputClass}
+                    />
+                </div>
+
+                {/* Type + Statut on same row */}
+                <div className="grid grid-cols-2 gap-1.5">
+                    <div>
+                        <label className={labelClass}>Type</label>
+                        <select
+                            value={frontmatter.type || ''}
+                            onChange={(e) => updateField('type', e.target.value)}
+                            disabled={isReadOnly}
+                            className={inputClass}
+                        >
+                            <option value="">—</option>
+                            {FRONTMATTER_TYPES.map((t) => (
+                                <option key={t} value={t}>{t}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div>
+                        <label className={labelClass}>Statut</label>
+                        <select
+                            value={frontmatter.statut || ''}
+                            onChange={(e) => updateField('statut', e.target.value)}
+                            disabled={isReadOnly}
+                            className={inputClass}
+                        >
+                            <option value="">—</option>
+                            {FRONTMATTER_STATUTS.map((s) => (
+                                <option key={s} value={s}>{s.replace('_', ' ')}</option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+
+                {/* Statut badge */}
+                {statutColor && (
+                    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${statutColor}`}>
+                        {(frontmatter.statut || '').replace('_', ' ')}
+                    </span>
+                )}
+
+                {/* Langue + Valeur on same row */}
+                <div className="grid grid-cols-2 gap-1.5">
+                    <div>
+                        <label className={labelClass}>Langue</label>
+                        <select
+                            value={frontmatter.langue || ''}
+                            onChange={(e) => updateField('langue', e.target.value)}
+                            disabled={isReadOnly}
+                            className={inputClass}
+                        >
+                            <option value="">—</option>
+                            {FRONTMATTER_LANGUES.map((l) => (
+                                <option key={l} value={l}>{l.toUpperCase()}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div>
+                        <label className={labelClass}>
+                            Valeur <span className="text-gray-400">{frontmatter.valeur ?? '—'}/10</span>
+                        </label>
+                        <input
+                            type="range"
+                            min="1"
+                            max="10"
+                            value={frontmatter.valeur ?? 5}
+                            onChange={(e) => updateField('valeur', parseInt(e.target.value, 10))}
+                            disabled={isReadOnly}
+                            className="w-full h-1 mt-1.5 accent-blue-500 dark:accent-blue-400"
+                        />
+                    </div>
+                </div>
+
+                {/* Thèmes */}
+                <div>
+                    <label className={labelClass}>Thèmes</label>
+                    <div className="flex flex-wrap gap-1 mb-1">
+                        {(frontmatter.thèmes || []).map((theme) => (
+                            <span
+                                key={theme}
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
+                            >
+                                {theme}
+                                {!isReadOnly && (
+                                    <button
+                                        onClick={() => handleRemoveTheme(theme)}
+                                        className="hover:text-red-500 transition-colors"
+                                    >
+                                        <XMarkIcon className="h-2.5 w-2.5" />
+                                    </button>
+                                )}
+                            </span>
+                        ))}
+                    </div>
+                    {!isReadOnly && (
+                        <input
+                            type="text"
+                            onKeyDown={handleAddTheme}
+                            placeholder="+ thème"
+                            className={inputClass}
+                        />
+                    )}
+                </div>
+
+                {/* Notes Arnold */}
+                <div>
+                    <label className={labelClass}>Notes Arnold</label>
+                    <textarea
+                        value={frontmatter.notes_arnold || ''}
+                        onChange={(e) => updateField('notes_arnold', e.target.value)}
+                        disabled={isReadOnly}
+                        rows={2}
+                        placeholder="..."
+                        className={inputClass + ' resize-none'}
+                    />
+                </div>
+
+                {/* Dates */}
+                <div className="pt-1 border-t border-gray-200 dark:border-gray-700/50 space-y-0.5">
+                    {frontmatter.created && (
+                        <p className="text-[10px] text-gray-400 dark:text-gray-600">
+                            Créé : {frontmatter.created}
+                        </p>
+                    )}
+                    {frontmatter.modified && (
+                        <p className="text-[10px] text-gray-400 dark:text-gray-600">
+                            Modifié : {frontmatter.modified}
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {/* Typography settings */}
+            {typoConfig && onTypoUpdate && onTypoReset && (
+                <TypographySettings
+                    config={typoConfig}
+                    onUpdate={onTypoUpdate}
+                    onReset={onTypoReset}
+                />
+            )}
+        </div>
+    );
+}

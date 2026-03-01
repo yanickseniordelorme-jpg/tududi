@@ -8,7 +8,7 @@ import {
     ClockIcon,
     CalendarIcon,
 } from '@heroicons/react/24/solid';
-import { PlusCircleIcon } from '@heroicons/react/24/outline';
+import { PlusCircleIcon, FolderOpenIcon } from '@heroicons/react/24/outline';
 import { useStore } from '../../store/useStore';
 import { loadInboxItemsToStore } from '../../utils/inboxService';
 import { getFeatureFlags, FeatureFlags } from '../../utils/featureFlags';
@@ -171,7 +171,17 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
                     </li>
                 </React.Fragment>
             ))}
-            {/* === AVANCER SIMPLEMENT === */}
+            {/* === AVANCER SIMPLEMENT — Vault === */}
+            <li>
+              <button
+                onClick={() => handleNavClick('/custom/vault', 'Vault', <FolderOpenIcon className="h-5 w-5" />)}
+                data-testid="sidebar-nav-vault"
+                className={`${isActive('/custom/vault') ? 'bg-gray-100 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'} group flex items-center w-full px-2 py-2 text-sm font-medium rounded-md`}
+              >
+                <FolderOpenIcon className="h-5 w-5 mr-3" />
+                Vault
+              </button>
+            </li>
         </ul>
     );
 };

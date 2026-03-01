@@ -74,6 +74,16 @@ chown -R "$TARGET_USER":"$TARGET_GROUP" /app/backend /app/scripts
 chmod 770 /app/backend/db /app/backend/certs /app/backend/uploads
 set_db_file_permissions
 
+# Add app user to vault owner group (openclaw gid 1001) for write access to /vaults
+VAULT_GID=${VAULT_GID:-1001}
+if ! getent group "$VAULT_GID" >/dev/null 2>&1; then
+    addgroup -g "$VAULT_GID" vaultowners
+    echo "Created 'vaultowners' group with GID: $VAULT_GID"
+fi
+VAULT_GROUP=$(getent group "$VAULT_GID" | cut -d: -f1)
+addgroup "$TARGET_USER" "$VAULT_GROUP" 2>/dev/null || true
+echo "Added $TARGET_USER to group $VAULT_GROUP (GID $VAULT_GID) for vault access"
+
 # Drop privileges and execute the original start script
 echo "Starting application as user $TARGET_USER"
 exec su-exec "$TARGET_USER" dumb-init -- /app/backend/cmd/start.sh

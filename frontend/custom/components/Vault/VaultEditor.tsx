@@ -1,0 +1,151 @@
+// === AVANCER SIMPLEMENT — Vault Editor (BlockNote WYSIWYG) ===
+import React, { useEffect, useRef } from 'react';
+import { useCreateBlockNote } from '@blocknote/react';
+import { BlockNoteView } from '@blocknote/mantine';
+import '@blocknote/mantine/style.css';
+import '../../styles/vault-editor.css';
+
+const MAX_EDITABLE_SIZE = 80_000; // 80KB — beyond this, show raw textarea
+
+interface VaultEditorProps {
+    content: string;
+    onChange: (markdown: string) => void;
+    isDarkMode?: boolean;
+    isLoading?: boolean;
+    placeholder?: string;
+}
+
+function LoadingSkeleton() {
+    return (
+        <div className="flex-1 p-4 space-y-3">
+            {[...Array(5)].map((_, i) => (
+                <div
+                    key={i}
+                    className="h-5 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"
+                    style={{ width: `${50 + (i % 3) * 20}%` }}
+                />
+            ))}
+        </div>
+    );
+}
+
+function RawEditor({ content, onChange, isDarkMode }: {
+    content: string;
+    onChange: (md: string) => void;
+    isDarkMode: boolean;
+}) {
+    return (
+        <div className="flex-1 flex flex-col overflow-hidden p-2">
+            <div className="text-xs text-amber-600 dark:text-amber-400 mb-2 px-2">
+                ⚠️ Fichier trop volumineux pour l'éditeur visuel — mode texte brut
+            </div>
+            <textarea
+                className={`flex-1 w-full resize-none p-4 font-mono text-sm rounded border
+                    ${isDarkMode
+                        ? 'bg-gray-900 text-gray-100 border-gray-700'
+                        : 'bg-white text-gray-900 border-gray-300'}
+                    focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                value={content}
+                onChange={(e) => onChange(e.target.value)}
+                spellCheck={false}
+            />
+        </div>
+    );
+}
+
+function BlockNoteEditor({ content, onChange, isDarkMode, placeholder }: {
+    content: string;
+    onChange: (md: string) => void;
+    isDarkMode: boolean;
+    placeholder?: string;
+}) {
+    const editor = useCreateBlockNote({
+        placeholders: {
+            emptyDocument: placeholder ?? 'Commencez à écrire ou tapez / pour les commandes...',
+        },
+    });
+
+    // Guard: skip onChange callback when we're programmatically loading content
+    const isLoadingContent = useRef(false);
+    // Track which content string is currently loaded
+    const loadedContentRef = useRef<string | null>(null);
+    // Stable onChange ref
+    const onChangeRef = useRef(onChange);
+    onChangeRef.current = onChange;
+
+    // Load content into editor when it changes externally
+    useEffect(() => {
+        if (!editor) return;
+        if (loadedContentRef.current === content) return;
+
+        loadedContentRef.current = content;
+        isLoadingContent.current = true;
+
+        try {
+            const blocks = editor.tryParseMarkdownToBlocks(content || '');
+            editor.replaceBlocks(editor.document, blocks);
+        } catch (err) {
+            console.error('[VaultEditor] Failed to parse markdown:', err);
+        }
+
+        // Reset guard after a tick — replaceBlocks triggers onChange synchronously
+        requestAnimationFrame(() => {
+            isLoadingContent.current = false;
+        });
+    }, [editor, content]);
+
+    // Wire up onChange — subscribe once
+    useEffect(() => {
+        if (!editor) return;
+
+        const unsubscribe = editor.onChange(() => {
+            if (isLoadingContent.current) return;
+
+            try {
+                const md = editor.blocksToMarkdownLossy(editor.document);
+                loadedContentRef.current = md;
+                onChangeRef.current(md);
+            } catch (err) {
+                console.error('[VaultEditor] Failed to serialize markdown:', err);
+            }
+        });
+
+        return () => {
+            if (typeof unsubscribe === 'function') unsubscribe();
+        };
+    }, [editor]);
+
+    return (
+        <BlockNoteView
+            editor={editor}
+            theme={isDarkMode ? 'dark' : 'light'}
+        />
+    );
+}
+
+export default function VaultEditor({
+    content,
+    onChange,
+    isDarkMode = false,
+    isLoading = false,
+    placeholder,
+}: VaultEditorProps) {
+    if (isLoading) {
+        return <LoadingSkeleton />;
+    }
+
+    if (content.length > MAX_EDITABLE_SIZE) {
+        return <RawEditor content={content} onChange={onChange} isDarkMode={isDarkMode} />;
+    }
+
+    return (
+        <div className="flex-1 overflow-y-auto vault-editor-scroll bg-gray-900">
+            <BlockNoteEditor
+                content={content}
+                onChange={onChange}
+                isDarkMode={isDarkMode}
+                placeholder={placeholder}
+            />
+        </div>
+    );
+}

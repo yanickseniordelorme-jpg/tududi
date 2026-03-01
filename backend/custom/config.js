@@ -2,7 +2,7 @@
 
 const customConfig = {
     featureFlags: {
-        vault: false,
+        vault: true,
         journal: false,
         dashboard: false,
     },

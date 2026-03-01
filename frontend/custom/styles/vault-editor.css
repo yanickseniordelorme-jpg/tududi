@@ -1,0 +1,313 @@
+/* === AVANCER SIMPLEMENT — Vault Editor Theme (Tududi dark, CSS var driven) === */
+
+/* ── CSS Variables (defaults, overridden by JS) ── */
+:root {
+  --vault-h1: 24px;
+  --vault-h2: 20px;
+  --vault-h3: 18px;
+  --vault-h4: 16px;
+  --vault-body: 16px;
+  --vault-line-height: 1.7;
+  --vault-max-width: 900px;
+  --vault-block-spacing: 3px;
+}
+
+/* ── Root editor container ── */
+.bn-container,
+.bn-editor,
+[data-mantine-color-scheme="dark"] .bn-container,
+[data-mantine-color-scheme="dark"] .bn-editor {
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--vault-body);
+  line-height: var(--vault-line-height);
+  color: #e5e7eb;
+  background: transparent !important;
+  caret-color: #e5e7eb;
+}
+
+/* ── Block spacing ── */
+.bn-block-outer {
+  margin: 0 !important;
+  padding: var(--vault-block-spacing) 0 !important;
+}
+
+.bn-block {
+  padding: 0 !important;
+}
+
+.bn-editor {
+  padding: 2rem 3rem !important;
+  max-width: var(--vault-max-width);
+  margin: 0 auto;
+}
+
+/* ── Headings ── */
+.bn-editor [data-content-type="heading"][data-level="1"] .bn-inline-content {
+  font-size: var(--vault-h1) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+  line-height: 1.25 !important;
+  margin-top: 1.5em !important;
+  margin-bottom: 0.25em !important;
+  color: #f9fafb !important;
+}
+
+.bn-editor [data-content-type="heading"][data-level="2"] .bn-inline-content {
+  font-size: var(--vault-h2) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  line-height: 1.3 !important;
+  margin-top: 1.25em !important;
+  margin-bottom: 0.2em !important;
+  color: #f3f4f6 !important;
+}
+
+.bn-editor [data-content-type="heading"][data-level="3"] .bn-inline-content {
+  font-size: var(--vault-h3) !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  margin-top: 1em !important;
+  margin-bottom: 0.15em !important;
+  color: #f3f4f6 !important;
+}
+
+.bn-editor [data-content-type="heading"][data-level="4"] .bn-inline-content {
+  font-size: var(--vault-h4) !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  margin-top: 0.75em !important;
+  margin-bottom: 0.1em !important;
+  color: #e5e7eb !important;
+}
+
+/* ── Paragraphs ── */
+.bn-editor [data-content-type="paragraph"] .bn-inline-content {
+  color: #d1d5db;
+  font-size: var(--vault-body);
+  line-height: var(--vault-line-height);
+}
+
+/* ── Lists ── */
+.bn-editor [data-content-type="bulletListItem"],
+.bn-editor [data-content-type="numberedListItem"] {
+  color: #d1d5db;
+}
+
+/* ── Blockquotes ── */
+.bn-editor [data-content-type="quote"],
+.bn-editor blockquote {
+  border-left: 3px solid #374151 !important;
+  padding-left: 1em !important;
+  color: #9ca3af !important;
+  background: transparent !important;
+}
+
+/* ── Code blocks ── */
+.bn-editor pre {
+  background: #0d1117 !important;
+  border: 1px solid #1f2937 !important;
+  border-radius: 6px !important;
+  padding: 1em !important;
+  font-family: "JetBrains Mono", "Fira Code", "SF Mono", Consolas, monospace !important;
+  font-size: 0.875em !important;
+  line-height: 1.5 !important;
+}
+
+/* ── Inline code ── */
+.bn-editor code {
+  background: #1f2937 !important;
+  color: #f472b6 !important;
+  padding: 0.15em 0.4em !important;
+  border-radius: 4px !important;
+  font-size: 0.9em !important;
+  font-family: "JetBrains Mono", "Fira Code", "SF Mono", Consolas, monospace !important;
+}
+
+/* ── Links ── */
+.bn-editor a {
+  color: #60a5fa !important;
+  text-decoration: underline !important;
+  text-decoration-color: rgba(96, 165, 250, 0.3) !important;
+  text-underline-offset: 2px !important;
+}
+
+.bn-editor a:hover {
+  text-decoration-color: rgba(96, 165, 250, 0.8) !important;
+}
+
+/* ── Bold ── */
+.bn-editor strong {
+  color: #f3f4f6;
+  font-weight: 600;
+}
+
+/* ── Horizontal rule ── */
+.bn-editor hr {
+  border: none !important;
+  border-top: 1px solid #1f2937 !important;
+  margin: 1.5em 0 !important;
+}
+
+/* ── Tables ── */
+.bn-editor table {
+  border-collapse: collapse !important;
+  width: 100% !important;
+  margin: 0.5em 0 !important;
+}
+
+.bn-editor th,
+.bn-editor td {
+  border: 1px solid #1f2937 !important;
+  padding: 0.5em 0.75em !important;
+  font-size: 0.9em !important;
+}
+
+.bn-editor th {
+  background: #1f2937 !important;
+  font-weight: 600 !important;
+  color: #e5e7eb !important;
+}
+
+.bn-editor td {
+  background: transparent !important;
+  color: #d1d5db !important;
+}
+
+/* ── Side menu — Notion style ── */
+.bn-side-menu {
+  opacity: 0;
+  transition: opacity 0.15s ease !important;
+}
+
+.bn-block-outer:hover > .bn-side-menu,
+.bn-side-menu:hover {
+  opacity: 1;
+}
+
+.bn-side-menu button {
+  color: #4b5563 !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.bn-side-menu button:hover {
+  color: #9ca3af !important;
+  background: #1f2937 !important;
+  border-radius: 4px !important;
+}
+
+/* ── Slash menu ── */
+.bn-suggestion-menu,
+.bn-mantine .bn-suggestion-menu {
+  background: #1f2937 !important;
+  border: 1px solid #374151 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4) !important;
+  padding: 4px !important;
+}
+
+.bn-suggestion-menu [role="option"] {
+  border-radius: 6px !important;
+  padding: 6px 10px !important;
+  color: #d1d5db !important;
+}
+
+.bn-suggestion-menu [role="option"][aria-selected="true"],
+.bn-suggestion-menu [role="option"]:hover {
+  background: #374151 !important;
+  color: #f3f4f6 !important;
+}
+
+.bn-mt-suggestion-menu-item-title {
+  font-size: 0.875rem !important;
+  font-weight: 500 !important;
+}
+
+.bn-mt-suggestion-menu-item-subtitle {
+  font-size: 0.75rem !important;
+  color: #6b7280 !important;
+}
+
+/* ── Formatting toolbar ── */
+.bn-toolbar,
+.bn-mantine .bn-toolbar {
+  background: #1f2937 !important;
+  border: 1px solid #374151 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3) !important;
+  padding: 2px 4px !important;
+}
+
+.bn-toolbar button {
+  color: #9ca3af !important;
+  border-radius: 4px !important;
+}
+
+.bn-toolbar button:hover {
+  background: #374151 !important;
+  color: #f3f4f6 !important;
+}
+
+.bn-toolbar button[data-selected="true"],
+.bn-toolbar button[aria-pressed="true"] {
+  background: #374151 !important;
+  color: #ffffff !important;
+}
+
+/* ── Placeholder ── */
+.bn-editor .bn-is-empty::before,
+.bn-editor [data-is-empty-and-focused]::before,
+.bn-editor .is-empty::before {
+  color: #4b5563 !important;
+  font-style: normal !important;
+}
+
+/* ── Selection ── */
+.bn-editor .ProseMirror-selectednode {
+  outline: 2px solid rgba(96, 165, 250, 0.4) !important;
+  border-radius: 4px !important;
+}
+
+::selection {
+  background: rgba(96, 165, 250, 0.2) !important;
+}
+
+/* ── Mantine overrides ── */
+[data-mantine-color-scheme="dark"] {
+  --mantine-color-body: transparent !important;
+  --mantine-color-text: #d1d5db !important;
+}
+
+.bn-mantine .mantine-Paper-root,
+.bn-mantine .mantine-Card-root {
+  background: transparent !important;
+}
+
+/* ── Scrollbar ── */
+.vault-editor-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.vault-editor-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.vault-editor-scroll::-webkit-scrollbar-thumb {
+  background: #374151;
+  border-radius: 3px;
+}
+
+.vault-editor-scroll::-webkit-scrollbar-thumb:hover {
+  background: #4b5563;
+}
+
+/* ── Images ── */
+.bn-editor [data-content-type="image"] img {
+  border-radius: 6px !important;
+}
+
+/* ── Checklist ── */
+.bn-editor [data-content-type="checkListItem"] input[type="checkbox"] {
+  accent-color: #3b82f6 !important;
+}
