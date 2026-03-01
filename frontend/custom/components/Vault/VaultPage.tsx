@@ -78,6 +78,21 @@ export default function VaultPage() {
         try {
             const data = await fetchTree();
             setTree(data);
+            // === AVANCER SIMPLEMENT === Auto-open file from ?path= query param
+            const params = new URLSearchParams(window.location.search);
+            const pathParam = params.get('path');
+            if (pathParam) {
+                setSelectedPath(pathParam);
+                setIsFileLoading(true);
+                const fileData = await fetchFile(pathParam);
+                setFileContent(fileData);
+                editorContentRef.current = fileData.content;
+                setInitialContent(fileData.content);
+                setCurrentFrontmatter(fileData.frontmatter);
+                lastModifiedRef.current = fileData.lastModified;
+                setSaveStatus('saved');
+                setIsFileLoading(false);
+            }
         } catch {
             showErrorToast('Erreur de chargement du vault');
         } finally {
