@@ -1254,7 +1254,8 @@
       "task": "tehtävä",
       "project": "projekti",
       "area": "alue",
-      "note": "muistio"
+      "note": "muistio",
+      "vault": "vault"
     },
     "thatAre": ", jotka ovat",
     "extras": "Lisäosat",

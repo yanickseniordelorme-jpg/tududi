@@ -1254,7 +1254,8 @@
       "task": "任务",
       "project": "项目",
       "area": "区域",
-      "note": "笔记"
+      "note": "笔记",
+      "vault": "vault"
     },
     "thatAre": "，是",
     "extras": "附加项",

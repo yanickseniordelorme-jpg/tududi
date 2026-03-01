@@ -1254,7 +1254,8 @@
       "task": "oppgave",
       "project": "prosjekt",
       "area": "område",
-      "note": "notat"
+      "note": "notat",
+      "vault": "vault"
     },
     "thatAre": ", som er",
     "extras": "Ekstra",

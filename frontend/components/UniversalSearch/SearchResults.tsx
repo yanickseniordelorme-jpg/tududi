@@ -4,11 +4,13 @@ import { useTranslation } from 'react-i18next';
 import {
     CheckCircleIcon,
     FolderIcon,
+    FolderOpenIcon,
     RectangleStackIcon,
     DocumentTextIcon,
     TagIcon,
 } from '@heroicons/react/24/outline';
 import { searchUniversal } from '../../utils/searchService';
+import { getApiPath } from '../../config/paths';
 
 interface SearchResultsProps {
     searchQuery: string;
@@ -22,7 +24,7 @@ interface SearchResultsProps {
 }
 
 interface SearchResult {
-    type: 'Task' | 'Project' | 'Area' | 'Note' | 'Tag';
+    type: 'Task' | 'Project' | 'Area' | 'Note' | 'Tag' | 'Vault';
     id: number;
     uid?: string;
     name: string;
@@ -64,17 +66,68 @@ const SearchResults: React.FC<SearchResultsProps> = ({
 
             setIsLoading(true);
             try {
-                const data = await searchUniversal({
-                    query: searchQuery,
-                    filters: selectedFilters,
-                    priority: selectedPriority || undefined,
-                    due: selectedDue || undefined,
-                    defer: selectedDefer || undefined,
-                    tags: selectedTags.length > 0 ? selectedTags : undefined,
-                    extras:
-                        selectedExtras.length > 0 ? selectedExtras : undefined,
-                });
-                setResults(data.results);
+                // === AVANCER SIMPLEMENT — Search vault in parallel ===
+                const isVaultOnly = selectedFilters.length === 1 && selectedFilters.includes('Vault');
+                const includeVault = selectedFilters.length === 0 || selectedFilters.includes('Vault');
+                const includeStandard = !isVaultOnly;
+
+                const promises: Promise<SearchResult[]>[] = [];
+
+                // Standard Tududi search (skip if Vault-only filter)
+                if (includeStandard && searchQuery.trim()) {
+                    const standardFilters = selectedFilters.filter(f => f !== 'Vault');
+                    promises.push(
+                        searchUniversal({
+                            query: searchQuery,
+                            filters: standardFilters.length > 0 ? standardFilters : undefined,
+                            priority: selectedPriority || undefined,
+                            due: selectedDue || undefined,
+                            defer: selectedDefer || undefined,
+                            tags: selectedTags.length > 0 ? selectedTags : undefined,
+                            extras: selectedExtras.length > 0 ? selectedExtras : undefined,
+                        }).then(d => d.results)
+                    );
+                } else if (includeStandard) {
+                    promises.push(
+                        searchUniversal({
+                            query: searchQuery,
+                            filters: selectedFilters.filter(f => f !== 'Vault'),
+                            priority: selectedPriority || undefined,
+                            due: selectedDue || undefined,
+                            defer: selectedDefer || undefined,
+                            tags: selectedTags.length > 0 ? selectedTags : undefined,
+                            extras: selectedExtras.length > 0 ? selectedExtras : undefined,
+                        }).then(d => d.results)
+                    );
+                } else {
+                    promises.push(Promise.resolve([]));
+                }
+
+                // Vault search (only if query has text and vault is included)
+                if (includeVault && searchQuery.trim().length >= 2) {
+                    promises.push(
+                        fetch(getApiPath(`v1/vault/search?q=${encodeURIComponent(searchQuery.trim())}&limit=10`), {
+                            credentials: 'include',
+                        })
+                        .then(r => r.ok ? r.json() : [])
+                        .then(data => {
+                            const vaultResults = Array.isArray(data) ? data : (data.results || []);
+                            return vaultResults.map((item: { path: string; matches?: Array<{ text: string }>; frontmatter?: { title?: string } }, idx: number) => ({
+                                type: 'Vault' as const,
+                                id: idx,
+                                uid: item.path,
+                                name: item.path.split('/').pop()?.replace(/\.md$/, '') || item.path,
+                                description: item.matches?.[0]?.text || item.path,
+                            }));
+                        })
+                        .catch(() => [] as SearchResult[])
+                    );
+                } else {
+                    promises.push(Promise.resolve([]));
+                }
+
+                const [standardResults, vaultResults] = await Promise.all(promises);
+                setResults([...standardResults, ...vaultResults]);
             } catch (error) {
                 console.error('Search failed:', error);
                 setResults([]);
@@ -109,6 +162,9 @@ const SearchResults: React.FC<SearchResultsProps> = ({
                 return <DocumentTextIcon className="h-5 w-5 text-yellow-500" />;
             case 'Tag':
                 return <TagIcon className="h-5 w-5 text-pink-500" />;
+            // === AVANCER SIMPLEMENT ===
+            case 'Vault':
+                return <FolderOpenIcon className="h-5 w-5 text-teal-500" />;
             default:
                 return null;
         }
@@ -167,6 +223,13 @@ const SearchResults: React.FC<SearchResultsProps> = ({
                 if (result.uid) {
                     const slug = createSlug(result.name);
                     navigate(`/tag/${result.uid}-${slug}`);
+                }
+                break;
+            }
+            // === AVANCER SIMPLEMENT ===
+            case 'Vault': {
+                if (result.uid) {
+                    navigate(`/custom/vault?path=${encodeURIComponent(result.uid)}`);
                 }
                 break;
             }

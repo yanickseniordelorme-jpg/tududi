@@ -1254,7 +1254,8 @@
       "task": "zadanie",
       "project": "projekt",
       "area": "obszar",
-      "note": "notatka"
+      "note": "notatka",
+      "vault": "vault"
     },
     "thatAre": ", które są",
     "extras": "Dodatki",

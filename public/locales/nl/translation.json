@@ -1254,7 +1254,8 @@
       "task": "taak",
       "project": "project",
       "area": "gebied",
-      "note": "notitie"
+      "note": "notitie",
+      "vault": "vault"
     },
     "thatAre": ", die zijn",
     "extras": "Extra's",

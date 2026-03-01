@@ -1254,7 +1254,8 @@
       "task": "작업",
       "project": "프로젝트",
       "area": "영역",
-      "note": "노트"
+      "note": "노트",
+      "vault": "vault"
     },
     "thatAre": ", 그 중",
     "extras": "추가 기능",

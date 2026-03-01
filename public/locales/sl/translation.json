@@ -1254,7 +1254,8 @@
       "task": "naloga",
       "project": "projekt",
       "area": "območje",
-      "note": "opomba"
+      "note": "opomba",
+      "vault": "vault"
     },
     "thatAre": ", ki so",
     "extras": "Dodatki",

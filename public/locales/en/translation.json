@@ -1255,7 +1255,8 @@
       "task": "task",
       "project": "project",
       "area": "area",
-      "note": "note"
+      "note": "note",
+      "vault": "vault"
     }
   },
   "backup": {

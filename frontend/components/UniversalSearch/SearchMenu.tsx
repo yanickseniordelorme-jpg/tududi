@@ -40,6 +40,12 @@ const filterTypes = [
         labelKey: 'search.entityTypes.note',
         color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
     },
+    // === AVANCER SIMPLEMENT ===
+    {
+        value: 'Vault',
+        labelKey: 'search.entityTypes.vault',
+        color: 'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200',
+    },
 ];
 
 const priorityOptions = [

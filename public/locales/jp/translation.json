@@ -1254,7 +1254,8 @@
       "task": "タスク",
       "project": "プロジェクト",
       "area": "エリア",
-      "note": "ノート"
+      "note": "ノート",
+      "vault": "vault"
     },
     "thatAre": "、それは",
     "extras": "エクストラ",

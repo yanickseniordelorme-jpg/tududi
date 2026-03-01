@@ -1254,7 +1254,8 @@
       "task": "tarefa",
       "project": "projeto",
       "area": "área",
-      "note": "nota"
+      "note": "nota",
+      "vault": "vault"
     },
     "thatAre": ", que são",
     "extras": "Extras",

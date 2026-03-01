@@ -1254,7 +1254,8 @@
       "task": "tugas",
       "project": "proyek",
       "area": "area",
-      "note": "catatan"
+      "note": "catatan",
+      "vault": "vault"
     },
     "thatAre": ", yang adalah",
     "extras": "Ekstra",

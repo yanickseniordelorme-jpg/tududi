@@ -1254,7 +1254,8 @@
       "task": "task",
       "project": "proiect",
       "area": "zonă",
-      "note": "notă"
+      "note": "notă",
+      "vault": "vault"
     },
     "thatAre": ", care sunt",
     "extras": "Extra",

@@ -1254,7 +1254,8 @@
       "task": "công việc",
       "project": "dự án",
       "area": "khu vực",
-      "note": "ghi chú"
+      "note": "ghi chú",
+      "vault": "vault"
     },
     "thatAre": ", mà là",
     "extras": "Phụ kiện",
