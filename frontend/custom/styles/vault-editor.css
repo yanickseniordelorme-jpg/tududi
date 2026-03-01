@@ -311,3 +311,28 @@
 .bn-editor [data-content-type="checkListItem"] input[type="checkbox"] {
   accent-color: #3b82f6 !important;
 }
+
+/* ── Custom scrollbar for all vault panels ── */
+.vault-root ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.vault-root ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.vault-root ::-webkit-scrollbar-thumb {
+  background: #374151;
+  border-radius: 3px;
+}
+
+.vault-root ::-webkit-scrollbar-thumb:hover {
+  background: #4b5563;
+}
+
+/* Firefox */
+.vault-root * {
+  scrollbar-width: thin;
+  scrollbar-color: #374151 transparent;
+}

@@ -175,13 +175,13 @@ export default function VaultLinksWidget({ vaultPath }: VaultLinksWidgetProps) {
         <div className="border-t border-gray-200 dark:border-gray-700/50">
             {/* Header */}
             <div className="flex items-center justify-between px-3 py-1.5">
-                <span className="text-xs uppercase tracking-wider font-medium text-gray-400 dark:text-gray-500 flex items-center gap-1">
-                    <LinkIcon className="h-3 w-3" />
+                <span className="text-xs uppercase tracking-wider font-medium text-gray-400 dark:text-gray-500 flex items-center gap-1.5">
+                    <LinkIcon className="h-3.5 w-3.5" />
                     Liens ({links.length})
                 </span>
                 <button
                     onClick={handleToggleSearch}
-                    className="text-xs text-gray-400 hover:text-gray-300 transition-colors"
+                    className="text-sm text-gray-400 hover:text-gray-300 transition-colors"
                 >
                     {isSearching ? '✕' : '+'}
                 </button>
@@ -189,16 +189,16 @@ export default function VaultLinksWidget({ vaultPath }: VaultLinksWidgetProps) {
 
             {/* Linked entities */}
             {links.length > 0 && (
-                <div className="px-3 pb-1.5 space-y-1">
+                <div className="px-3 pb-2 space-y-1.5">
                     {links.map((link) => {
                         const Icon = ENTITY_ICONS[link.entity_type] || DocumentTextIcon;
                         const color = ENTITY_COLORS[link.entity_type] || 'text-gray-400';
                         return (
                             <div
                                 key={link.uid}
-                                className="flex items-center gap-1.5 group text-xs"
+                                className="flex items-center gap-2 group text-sm"
                             >
-                                <Icon className={`h-3 w-3 shrink-0 ${color}`} />
+                                <Icon className={`h-4 w-4 shrink-0 ${color}`} />
                                 <span className="text-gray-300 truncate flex-1" title={link.label || link.entity_uid}>
                                     {link.label || link.entity_uid}
                                 </span>
@@ -206,7 +206,7 @@ export default function VaultLinksWidget({ vaultPath }: VaultLinksWidgetProps) {
                                     onClick={() => handleRemoveLink(link.uid)}
                                     className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 transition-all"
                                 >
-                                    <XMarkIcon className="h-3 w-3" />
+                                    <XMarkIcon className="h-3.5 w-3.5" />
                                 </button>
                             </div>
                         );
@@ -218,14 +218,14 @@ export default function VaultLinksWidget({ vaultPath }: VaultLinksWidgetProps) {
             {isSearching && (
                 <div className="px-3 pb-2">
                     <div className="relative">
-                        <MagnifyingGlassIcon className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-500" />
+                        <MagnifyingGlassIcon className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500" />
                         <input
                             ref={inputRef}
                             type="text"
                             value={query}
                             onChange={handleQueryChange}
                             placeholder="Chercher tâche, note, projet..."
-                            className="w-full pl-6 pr-2 py-1 text-xs rounded border border-gray-700 bg-gray-800/50 text-gray-200 placeholder-gray-500 focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50"
+                            className="w-full pl-7 pr-2 py-1.5 text-sm rounded border border-gray-700 bg-gray-800/50 text-gray-200 placeholder-gray-500 focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50"
                         />
                     </div>
 
@@ -233,7 +233,7 @@ export default function VaultLinksWidget({ vaultPath }: VaultLinksWidgetProps) {
                     {(results.length > 0 || isLoading) && (
                         <div className="mt-1 rounded border border-gray-700 bg-gray-800 overflow-hidden max-h-48 overflow-y-auto">
                             {isLoading && (
-                                <div className="px-2 py-1.5 text-xs text-gray-500 animate-pulse">
+                                <div className="px-2.5 py-2 text-sm text-gray-500 animate-pulse">
                                     Recherche...
                                 </div>
                             )}
@@ -245,9 +245,9 @@ export default function VaultLinksWidget({ vaultPath }: VaultLinksWidgetProps) {
                                     <button
                                         key={`${r.type}-${r.uid}`}
                                         onClick={() => handleAddLink(r)}
-                                        className="w-full flex items-center gap-2 px-2 py-1.5 text-xs text-gray-300 hover:bg-gray-700 transition-colors text-left"
+                                        className="w-full flex items-center gap-2 px-2.5 py-2 text-sm text-gray-300 hover:bg-gray-700 transition-colors text-left"
                                     >
-                                        <Icon className={`h-3.5 w-3.5 shrink-0 ${color}`} />
+                                        <Icon className={`h-4 w-4 shrink-0 ${color}`} />
                                         <span className="truncate flex-1">{r.title}</span>
                                         <span className="text-xs text-gray-500 shrink-0">{label}</span>
                                     </button>

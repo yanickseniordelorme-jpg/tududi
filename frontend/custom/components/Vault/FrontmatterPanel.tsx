@@ -185,7 +185,7 @@ export default function FrontmatterPanel({
                             value={frontmatter.valeur ?? 5}
                             onChange={(e) => updateField('valeur', parseInt(e.target.value, 10))}
                             disabled={isReadOnly}
-                            className="w-full h-1 mt-1.5 accent-blue-500 dark:accent-blue-400"
+                            className="w-full h-1.5 mt-1.5 accent-gray-400 dark:accent-gray-500"
                         />
                     </div>
                 </div>

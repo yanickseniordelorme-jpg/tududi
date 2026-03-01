@@ -84,6 +84,11 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
     });
 
     const isActive = (path: string, query?: string) => {
+        if (path === '/custom/vault') {
+            return location.pathname.startsWith('/custom/vault')
+                ? 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-white'
+                : 'text-gray-700 dark:text-gray-300';
+        }
         if (path === '/inbox' || path === '/today' || path === '/calendar') {
             const isPathMatch = location.pathname === path;
             return isPathMatch
@@ -176,10 +181,14 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
               <button
                 onClick={() => handleNavClick('/custom/vault', 'Vault', <FolderOpenIcon className="h-5 w-5" />)}
                 data-testid="sidebar-nav-vault"
-                className={`${isActive('/custom/vault') ? 'bg-gray-100 dark:bg-gray-700 text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'} group flex items-center w-full px-2 py-2 text-sm font-medium rounded-md`}
+                className={`w-full text-left px-4 py-1 flex items-center rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-200 ${
+                    location.pathname.startsWith('/custom/vault')
+                        ? 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-white'
+                        : 'text-gray-700 dark:text-gray-300'
+                }`}
               >
-                <FolderOpenIcon className="h-5 w-5 mr-3" />
-                Vault
+                <FolderOpenIcon className="h-5 w-5" />
+                <span className="ml-2">Vault</span>
               </button>
             </li>
         </ul>

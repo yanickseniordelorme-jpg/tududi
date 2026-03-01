@@ -110,17 +110,17 @@ export default function TypographySettings({ config, onUpdate, onReset }: Props)
         <div className="border-t border-gray-200 dark:border-gray-700/50">
             <button
                 onClick={() => setIsOpen((v) => !v)}
-                className="w-full flex items-center justify-between px-3 py-1.5 text-[10px] uppercase tracking-wider font-medium text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 transition-colors"
+                className="w-full flex items-center justify-between px-3 py-2 text-xs uppercase tracking-wider font-medium text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 transition-colors"
             >
                 <span className="flex items-center gap-1">
-                    <AdjustmentsHorizontalIcon className="h-3 w-3" />
+                    <AdjustmentsHorizontalIcon className="h-3.5 w-3.5" />
                     Typographie
                 </span>
                 <span>{isOpen ? '−' : '+'}</span>
             </button>
 
             {isOpen && (
-                <div className="px-3 pb-2 space-y-1.5">
+                <div className="px-3 pb-3 space-y-2">
                     {(Object.keys(LABELS) as Array<keyof TypographyConfig>).map((key) => {
                         const range = RANGES[key];
                         const val = config[key];
@@ -130,7 +130,7 @@ export default function TypographySettings({ config, onUpdate, onReset }: Props)
 
                         return (
                             <div key={key} className="flex items-center gap-2">
-                                <span className="text-[10px] text-gray-500 dark:text-gray-400 w-16 shrink-0">
+                                <span className="text-xs text-gray-500 dark:text-gray-400 w-16 shrink-0">
                                     {LABELS[key]}
                                 </span>
                                 <input
@@ -140,9 +140,9 @@ export default function TypographySettings({ config, onUpdate, onReset }: Props)
                                     step={range.step}
                                     value={val}
                                     onChange={(e) => onUpdate(key, parseFloat(e.target.value))}
-                                    className="flex-1 h-1 accent-blue-500 dark:accent-blue-400"
+                                    className="flex-1 h-1.5 accent-blue-500 dark:accent-blue-400"
                                 />
-                                <span className="text-[10px] text-gray-400 dark:text-gray-500 w-10 text-right tabular-nums">
+                                <span className="text-xs text-gray-400 dark:text-gray-500 w-10 text-right tabular-nums">
                                     {display}
                                 </span>
                             </div>
@@ -150,9 +150,9 @@ export default function TypographySettings({ config, onUpdate, onReset }: Props)
                     })}
                     <button
                         onClick={onReset}
-                        className="flex items-center gap-1 text-[10px] text-gray-400 hover:text-gray-300 transition-colors mt-1"
+                        className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-300 transition-colors mt-1.5"
                     >
-                        <ArrowPathIcon className="h-2.5 w-2.5" />
+                        <ArrowPathIcon className="h-3 w-3" />
                         Réinitialiser
                     </button>
                 </div>

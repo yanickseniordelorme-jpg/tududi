@@ -273,7 +273,7 @@ export default function VaultPage() {
     }
 
     return (
-        <div className="h-full flex flex-col overflow-hidden">
+        <div className="vault-root h-full flex flex-col overflow-hidden">
             {/* Header */}
             <div className="flex items-center gap-3 px-4 py-2.5 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shrink-0">
                 {/* Mobile menu button */}
