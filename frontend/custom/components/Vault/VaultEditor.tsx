@@ -4,6 +4,7 @@ import { useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import '@blocknote/mantine/style.css';
 import '../../styles/vault-editor.css';
+import { getApiPath } from '../../../config/paths';
 
 const MAX_EDITABLE_SIZE = 80_000; // 80KB — beyond this, show raw textarea
 
@@ -63,7 +64,37 @@ function BlockNoteEditor({ content, onChange, isDarkMode, placeholder }: {
         placeholders: {
             emptyDocument: placeholder ?? 'Commencez à écrire ou tapez / pour les commandes...',
         },
+        // Serve vault images via the API file endpoint
+        uploadFile: async (file: File) => {
+            // For now, return a blob URL so pasted/dropped images render in-editor
+            return URL.createObjectURL(file);
+        },
     });
+
+    // Resolve vault-relative image paths via MutationObserver
+    const imageObserverRef = useRef<MutationObserver | null>(null);
+    useEffect(() => {
+        const rewrite = () => {
+            document.querySelectorAll('.vault-editor-scroll img').forEach((img) => {
+                const el = img as HTMLImageElement;
+                const src = el.getAttribute('src') || '';
+                if (src && !src.startsWith('http') && !src.startsWith('blob:') && !src.startsWith('data:') && !src.includes('v1/vault')) {
+                    el.src = getApiPath(`v1/vault/file/raw?path=${encodeURIComponent(src)}`);
+                }
+            });
+        };
+
+        const observer = new MutationObserver(rewrite);
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+        imageObserverRef.current = observer;
+        // Initial run after content settles
+        const t = setTimeout(rewrite, 800);
+
+        return () => {
+            observer.disconnect();
+            clearTimeout(t);
+        };
+    }, []);
 
     // Guard: skip onChange callback when we're programmatically loading content
     const isLoadingContent = useRef(false);

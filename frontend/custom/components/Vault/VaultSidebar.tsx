@@ -112,7 +112,7 @@ function TreeNode({
         return (
             <>
                 <button
-                    className={`flex items-center w-full py-1 pr-2 text-sm rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 group`}
+                    className={`flex items-center w-full py-1.5 pr-2 text-sm rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 group`}
                     style={{ paddingLeft }}
                     onClick={() => onToggleFolder(node.path)}
                     onContextMenu={(e) => onContextMenu(e, node)}
@@ -152,7 +152,7 @@ function TreeNode({
 
     return (
         <button
-            className={`flex items-center w-full py-1 pr-2 text-sm rounded-md group ${
+            className={`flex items-center w-full py-1.5 pr-2 text-sm rounded-md group ${
                 isSelected
                     ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300'
                     : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
@@ -253,7 +253,7 @@ export default function VaultSidebar({
         return (
             <div className="h-full flex flex-col">
                 <div className="p-3 border-b border-gray-200 dark:border-gray-700">
-                    <span className="text-sm font-semibold text-gray-500">Vault</span>
+                    <span className="text-base font-semibold text-gray-500">Vault</span>
                 </div>
                 <TreeSkeleton />
             </div>
@@ -264,7 +264,7 @@ export default function VaultSidebar({
         <div className="h-full flex flex-col">
             {/* Header */}
             <div className="p-3 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-                <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Vault</span>
+                <span className="text-base font-semibold text-gray-700 dark:text-gray-300">Vault</span>
                 <button
                     onClick={() => onCreateFile('')}
                     className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400"

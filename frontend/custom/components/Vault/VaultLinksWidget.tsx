@@ -175,13 +175,13 @@ export default function VaultLinksWidget({ vaultPath }: VaultLinksWidgetProps) {
         <div className="border-t border-gray-200 dark:border-gray-700/50">
             {/* Header */}
             <div className="flex items-center justify-between px-3 py-1.5">
-                <span className="text-[10px] uppercase tracking-wider font-medium text-gray-400 dark:text-gray-500 flex items-center gap-1">
+                <span className="text-xs uppercase tracking-wider font-medium text-gray-400 dark:text-gray-500 flex items-center gap-1">
                     <LinkIcon className="h-3 w-3" />
                     Liens ({links.length})
                 </span>
                 <button
                     onClick={handleToggleSearch}
-                    className="text-[10px] text-gray-400 hover:text-gray-300 transition-colors"
+                    className="text-xs text-gray-400 hover:text-gray-300 transition-colors"
                 >
                     {isSearching ? '✕' : '+'}
                 </button>
@@ -233,7 +233,7 @@ export default function VaultLinksWidget({ vaultPath }: VaultLinksWidgetProps) {
                     {(results.length > 0 || isLoading) && (
                         <div className="mt-1 rounded border border-gray-700 bg-gray-800 overflow-hidden max-h-48 overflow-y-auto">
                             {isLoading && (
-                                <div className="px-2 py-1.5 text-[10px] text-gray-500 animate-pulse">
+                                <div className="px-2 py-1.5 text-xs text-gray-500 animate-pulse">
                                     Recherche...
                                 </div>
                             )}
@@ -249,7 +249,7 @@ export default function VaultLinksWidget({ vaultPath }: VaultLinksWidgetProps) {
                                     >
                                         <Icon className={`h-3.5 w-3.5 shrink-0 ${color}`} />
                                         <span className="truncate flex-1">{r.title}</span>
-                                        <span className="text-[10px] text-gray-500 shrink-0">{label}</span>
+                                        <span className="text-xs text-gray-500 shrink-0">{label}</span>
                                     </button>
                                 );
                             })}

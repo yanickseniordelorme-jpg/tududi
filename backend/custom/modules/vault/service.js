@@ -401,7 +401,13 @@ async function deleteLink(uid, user_id) {
     return { success: true };
 }
 
+// Expose absolute path (for raw file serving)
+function resolveFilePath(relativePath) {
+    return resolveSafe(relativePath);
+}
+
 module.exports = {
+    resolveFilePath: resolveFilePath,
     getTree: getTree,
     readFile: readFile,
     writeFile: writeFile,

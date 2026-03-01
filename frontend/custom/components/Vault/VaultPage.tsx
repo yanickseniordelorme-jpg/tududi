@@ -317,7 +317,7 @@ export default function VaultPage() {
                         onClick={() => setIsMobileTreeOpen(false)}
                     >
                         <div
-                            className="w-72 h-full bg-white dark:bg-gray-900 flex flex-col shadow-xl"
+                            className="w-80 h-full bg-white dark:bg-gray-900 flex flex-col shadow-xl"
                             onClick={(e) => e.stopPropagation()}
                         >
                             <VaultSearch onSelectResult={handleSelectFile} />

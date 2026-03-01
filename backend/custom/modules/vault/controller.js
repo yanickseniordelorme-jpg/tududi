@@ -12,6 +12,20 @@ function handleError(res, err) {
     return res.status(500).json({ error: 'Erreur interne' });
 }
 
+// GET /vault/file/raw?path=... — serve raw file (images, etc.)
+function getRawFile(req, res) {
+    try {
+        var filePath = req.query.path;
+        if (!filePath) {
+            return res.status(400).json({ error: 'Paramètre "path" requis' });
+        }
+        var fullPath = service.resolveFilePath(filePath);
+        res.sendFile(fullPath);
+    } catch (err) {
+        handleError(res, err);
+    }
+}
+
 // GET /vault/tree
 function getTree(req, res) {
     try {
@@ -184,6 +198,7 @@ async function deleteLink(req, res) {
 }
 
 module.exports = {
+    getRawFile: getRawFile,
     getTree: getTree,
     getFile: getFile,
     updateFile: updateFile,
