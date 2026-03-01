@@ -78,8 +78,25 @@ export default function VaultPage() {
         try {
             const data = await fetchTree();
             setTree(data);
-            // === AVANCER SIMPLEMENT === Auto-open file from ?path= query param
+            // === AVANCER SIMPLEMENT === Auto-open file from ?path= query param or create from ?new=true
             const params = new URLSearchParams(window.location.search);
+            const newParam = params.get('new');
+            if (newParam === 'true') {
+                // Clear the ?new=true from URL
+                window.history.replaceState({}, '', window.location.pathname);
+                // Trigger new file creation at root after a tick
+                setTimeout(() => {
+                    const name = prompt('Nom du fichier (sans .md) :');
+                    if (name) {
+                        const slug = name.toLowerCase().replace(/[^a-z0-9àâäéèêëïîôùûüÿçœæ]+/g, '-').replace(/^-|-$/g, '');
+                        const relativePath = `${slug}.md`;
+                        createFile(relativePath, '', { title: name }).then(() => {
+                            loadTree();
+                            handleSelectFile(relativePath);
+                        });
+                    }
+                }, 100);
+            }
             const pathParam = params.get('path');
             if (pathParam) {
                 setSelectedPath(pathParam);

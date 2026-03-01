@@ -181,14 +181,36 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
               <button
                 onClick={() => handleNavClick('/custom/vault', 'Vault', <FolderOpenIcon className="h-5 w-5" />)}
                 data-testid="sidebar-nav-vault"
-                className={`w-full text-left px-4 py-1 flex items-center rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-200 ${
+                className={`w-full text-left px-4 py-1 flex items-center justify-between rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-200 ${
                     location.pathname.startsWith('/custom/vault')
                         ? 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-white'
                         : 'text-gray-700 dark:text-gray-300'
                 }`}
               >
-                <FolderOpenIcon className="h-5 w-5" />
-                <span className="ml-2">Vault</span>
+                <div className="flex items-center">
+                    <FolderOpenIcon className="h-5 w-5" />
+                    <span className="ml-2">Vault</span>
+                </div>
+                <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        handleNavClick('/custom/vault?new=true', 'Vault', <FolderOpenIcon className="h-5 w-5" />);
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            handleNavClick('/custom/vault?new=true', 'Vault', <FolderOpenIcon className="h-5 w-5" />);
+                        }
+                    }}
+                    className="text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white focus:outline-none cursor-pointer"
+                    aria-label="New vault file"
+                    title="New vault file"
+                >
+                    <PlusCircleIcon className="h-5 w-5" />
+                </div>
               </button>
             </li>
         </ul>
