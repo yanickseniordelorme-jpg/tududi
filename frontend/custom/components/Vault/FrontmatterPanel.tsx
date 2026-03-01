@@ -192,7 +192,7 @@ export default function FrontmatterPanel({
 
                 {/* Thèmes */}
                 <div>
-                    <label className={labelClass}>Thèmes</label>
+                    <label className={labelClass}>Tags</label>
                     <div className="flex flex-wrap gap-1 mb-1">
                         {(frontmatter.thèmes || []).map((theme) => (
                             <span
@@ -215,7 +215,7 @@ export default function FrontmatterPanel({
                         <input
                             type="text"
                             onKeyDown={handleAddTheme}
-                            placeholder="+ thème"
+                            placeholder="+ tag"
                             className={inputClass}
                         />
                     )}
