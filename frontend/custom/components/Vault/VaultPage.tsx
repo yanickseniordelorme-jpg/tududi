@@ -301,9 +301,31 @@ export default function VaultPage() {
                     <Bars3Icon className="h-5 w-5 text-gray-500" />
                 </button>
 
-                <h1 className="text-sm font-semibold text-gray-700 dark:text-gray-300 flex-1 truncate">
-                    {selectedPath ? selectedPath.split('/').pop() : 'Vault'}
-                </h1>
+                <div className="flex-1 flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 truncate min-w-0">
+                    {selectedPath ? (
+                        <>
+                            <button
+                                onClick={() => { setSelectedPath(null); window.history.replaceState({}, '', '/custom/vault'); }}
+                                className="hover:text-gray-900 dark:hover:text-white transition-colors shrink-0"
+                            >Vault</button>
+                            {selectedPath.split('/').map((segment, i, arr) => {
+                                const isLast = i === arr.length - 1;
+                                return (
+                                    <span key={i} className="flex items-center gap-1 min-w-0">
+                                        <span className="text-gray-300 dark:text-gray-600 shrink-0">/</span>
+                                        {isLast ? (
+                                            <span className="text-gray-700 dark:text-gray-200 font-medium truncate">{segment}</span>
+                                        ) : (
+                                            <span className="shrink-0">{segment}</span>
+                                        )}
+                                    </span>
+                                );
+                            })}
+                        </>
+                    ) : (
+                        <span className="font-semibold text-gray-700 dark:text-gray-300">Vault</span>
+                    )}
+                </div>
 
                 <SaveBadge />
             </div>
@@ -355,34 +377,7 @@ export default function VaultPage() {
                 )}
 
                 {/* Editor + Frontmatter */}
-                <div className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-gray-950 relative">
-                    {/* Breadcrumb */}
-                    {selectedPath && (
-                        <div className="flex items-center gap-1 px-4 py-1.5 text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shrink-0">
-                            <button
-                                onClick={() => { setSelectedPath(null); window.history.replaceState({}, '', '/custom/vault'); }}
-                                className="hover:text-gray-900 dark:hover:text-white transition-colors"
-                            >Vault</button>
-                            {selectedPath.split('/').map((segment, i, arr) => {
-                                const isLast = i === arr.length - 1;
-                                const partialPath = arr.slice(0, i + 1).join('/');
-                                return (
-                                    <span key={partialPath} className="flex items-center gap-1">
-                                        <span className="text-gray-300 dark:text-gray-600">/</span>
-                                        {isLast ? (
-                                            <span className="text-gray-700 dark:text-gray-200 font-medium">{segment}</span>
-                                        ) : (
-                                            <button
-                                                onClick={() => handleSelectFile(partialPath)}
-                                                className="hover:text-gray-900 dark:hover:text-white transition-colors"
-                                            >{segment}</button>
-                                        )}
-                                    </span>
-                                );
-                            })}
-                        </div>
-                    )}
-                    <div className="flex-1 flex flex-row overflow-hidden">
+                <div className="flex-1 flex flex-row overflow-hidden bg-white dark:bg-gray-950 relative">
                     {selectedPath ? (
                         <>
                             <div className="flex-1 overflow-y-auto min-h-0">
@@ -419,7 +414,6 @@ export default function VaultPage() {
                             </div>
                         </div>
                     )}
-                    </div>
                 </div>
             </div>
         </div>
