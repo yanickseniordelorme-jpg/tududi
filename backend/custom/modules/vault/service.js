@@ -381,7 +381,9 @@ async function createLink(data) {
         throw { code: 400, message: 'Chemin vault invalide' };
     }
 
+    var { nanoid } = require('nanoid');
     return VaultLink.create({
+        uid: nanoid(16),
         vault_path: data.vault_path,
         entity_type: data.entity_type,
         entity_uid: data.entity_uid,

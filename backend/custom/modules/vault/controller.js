@@ -132,7 +132,7 @@ function searchContent(req, res) {
 // GET /vault/links?entity_type=...&entity_uid=... OU ?vault_path=...
 async function getLinks(req, res) {
     try {
-        var userId = req.session && req.session.user ? req.session.user.id : null;
+        var userId = req.currentUser ? req.currentUser.id : null;
         var links = await service.getLinks({
             entity_type: req.query.entity_type,
             entity_uid: req.query.entity_uid,
@@ -148,7 +148,7 @@ async function getLinks(req, res) {
 // POST /vault/links
 async function createLink(req, res) {
     try {
-        var userId = req.session && req.session.user ? req.session.user.id : null;
+        var userId = req.currentUser ? req.currentUser.id : null;
         if (!userId) {
             return res.status(401).json({ error: 'Non authentifié' });
         }
@@ -172,7 +172,7 @@ async function createLink(req, res) {
 // DELETE /vault/links/:uid
 async function deleteLink(req, res) {
     try {
-        var userId = req.session && req.session.user ? req.session.user.id : null;
+        var userId = req.currentUser ? req.currentUser.id : null;
         if (!userId) {
             return res.status(401).json({ error: 'Non authentifié' });
         }

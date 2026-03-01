@@ -42,9 +42,11 @@ const VaultLink = sequelize.define(
     }
 );
 
-VaultLink.addHook('beforeCreate', async (model) => {
-    const { nanoid } = require('nanoid');
-    model.uid = nanoid(16);
+VaultLink.addHook('beforeCreate', (model) => {
+    if (!model.uid) {
+        const { nanoid } = require('nanoid');
+        model.uid = nanoid(16);
+    }
 });
 
 module.exports = VaultLink;
