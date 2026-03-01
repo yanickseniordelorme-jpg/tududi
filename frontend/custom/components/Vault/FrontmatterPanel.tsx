@@ -2,6 +2,7 @@
 import React, { useCallback } from 'react';
 import { XMarkIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
 import TypographySettings, { TypographyConfig } from './TypographySettings';
+import VaultLinksWidget from './VaultLinksWidget';
 import type { VaultFrontmatter } from '../../types/vault';
 import {
     FRONTMATTER_TYPES,
@@ -16,6 +17,7 @@ interface FrontmatterPanelProps {
     isReadOnly?: boolean;
     isCollapsed?: boolean;
     onToggleCollapse?: () => void;
+    vaultPath?: string;
     typoConfig?: TypographyConfig;
     onTypoUpdate?: (key: keyof TypographyConfig, value: number) => void;
     onTypoReset?: () => void;
@@ -27,6 +29,7 @@ export default function FrontmatterPanel({
     isReadOnly = false,
     isCollapsed = false,
     onToggleCollapse,
+    vaultPath,
     typoConfig,
     onTypoUpdate,
     onTypoReset,
@@ -243,6 +246,9 @@ export default function FrontmatterPanel({
                     )}
                 </div>
             </div>
+
+            {/* Vault links */}
+            {vaultPath && <VaultLinksWidget vaultPath={vaultPath} />}
 
             {/* Typography settings */}
             {typoConfig && onTypoUpdate && onTypoReset && (

@@ -17,6 +17,7 @@ import {
 import { createProject } from '../../utils/projectsService';
 import { fetchAttachments } from '../../utils/attachmentsService';
 import { useStore } from '../../store/useStore';
+import EntityLinksPanel from '../../custom/components/Vault/EntityLinksPanel';
 import { useToast } from '../Shared/ToastContext';
 import LoadingScreen from '../Shared/LoadingScreen';
 import TaskTimeline from './TaskTimeline';
@@ -1224,6 +1225,11 @@ const TaskDetails: React.FC = () => {
                                 onAttachmentsCountChange={setAttachmentCount}
                             />
                         </div>
+                    )}
+
+                    {/* Vault links */}
+                    {task.uid && (
+                        <EntityLinksPanel entityType="task" entityUid={task.uid} />
                     )}
 
                     {activePill === 'activity' && (

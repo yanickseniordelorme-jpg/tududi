@@ -18,6 +18,7 @@ import {
 } from '../../utils/notesService';
 import { deleteNoteWithStoreUpdate } from '../../utils/noteDeleteUtils';
 import { createProject } from '../../utils/projectsService';
+import EntityLinksPanel from '../../custom/components/Vault/EntityLinksPanel';
 import { useStore } from '../../store/useStore';
 
 const NoteDetails: React.FC = () => {
@@ -262,6 +263,10 @@ const NoteDetails: React.FC = () => {
                         }}
                     />
                 </div>
+                {/* Vault links */}
+                {note.uid && (
+                    <EntityLinksPanel entityType="note" entityUid={note.uid} />
+                )}
                 {/* NoteModal for editing */}
                 {isNoteModalOpen && (
                     <NoteModal

@@ -337,6 +337,7 @@ export default function VaultPage() {
                                 onChange={handleFrontmatterChange}
                                 isCollapsed={isFrontmatterCollapsed}
                                 onToggleCollapse={() => setIsFrontmatterCollapsed((v) => !v)}
+                                vaultPath={selectedPath || undefined}
                                 typoConfig={typoConfig}
                                 onTypoUpdate={typoUpdate}
                                 onTypoReset={typoReset}
