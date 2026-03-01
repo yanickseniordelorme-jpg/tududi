@@ -54,7 +54,8 @@ export default function VaultPage() {
     const [tree, setTree] = useState<VaultTreeNode[]>([]);
     const [selectedPath, setSelectedPath] = useState<string | null>(null);
     const [fileContent, setFileContent] = useState<VaultFileContent | null>(null);
-    const [editorContent, setEditorContent] = useState('');
+    const editorContentRef = useRef('');
+    const [initialContent, setInitialContent] = useState('');
     const [currentFrontmatter, setCurrentFrontmatter] = useState<VaultFrontmatter>({});
     const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
     const [isTreeLoading, setIsTreeLoading] = useState(true);
@@ -92,7 +93,8 @@ export default function VaultPage() {
         try {
             const data = await fetchFile(path);
             setFileContent(data);
-            setEditorContent(data.content);
+            editorContentRef.current = data.content;
+            setInitialContent(data.content);
             setCurrentFrontmatter(data.frontmatter);
             lastModifiedRef.current = data.lastModified;
             setSaveStatus('saved');
@@ -125,7 +127,7 @@ export default function VaultPage() {
     );
 
     const handleEditorChange = useCallback((content: string) => {
-        setEditorContent(content);
+        editorContentRef.current = content;
         setSaveStatus('unsaved');
         if (selectedPath) {
             doSave(selectedPath, content, currentFrontmatter);
@@ -136,22 +138,22 @@ export default function VaultPage() {
         setCurrentFrontmatter(fm);
         setSaveStatus('unsaved');
         if (selectedPath) {
-            doSave(selectedPath, editorContent, fm);
+            doSave(selectedPath, editorContentRef.current, fm);
         }
-    }, [selectedPath, editorContent, doSave]);
+    }, [selectedPath, doSave]);
 
     // Force save (conflict override)
     const handleForceSave = useCallback(async () => {
         if (!selectedPath) return;
         setSaveStatus('saving');
         try {
-            const res = await updateFile(selectedPath, editorContent, currentFrontmatter);
+            const res = await updateFile(selectedPath, editorContentRef.current, currentFrontmatter);
             lastModifiedRef.current = res.lastModified;
             setSaveStatus('saved');
         } catch {
             setSaveStatus('error');
         }
-    }, [selectedPath, editorContent, currentFrontmatter]);
+    }, [selectedPath, currentFrontmatter]);
 
     // Reload from disk (conflict resolution)
     const handleReload = useCallback(async () => {
@@ -198,7 +200,7 @@ export default function VaultPage() {
             if (selectedPath === path) {
                 setSelectedPath(null);
                 setFileContent(null);
-                setEditorContent('');
+                editorContentRef.current = '';
             }
             showSuccessToast('Élément supprimé');
         } catch {
@@ -326,7 +328,7 @@ export default function VaultPage() {
                         <>
                             <div className="flex-1 overflow-y-auto min-h-0">
                                 <VaultEditor
-                                    content={editorContent}
+                                    content={initialContent}
                                     onChange={handleEditorChange}
                                     isDarkMode={isDarkMode}
                                     isLoading={isFileLoading}

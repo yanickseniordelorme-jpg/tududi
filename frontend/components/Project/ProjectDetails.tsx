@@ -38,6 +38,7 @@ import LoadingSpinner from '../Shared/LoadingSpinner';
 import { usePersistedModal } from '../../hooks/usePersistedModal';
 import { getApiPath } from '../../config/paths';
 import ProjectInsightsPanel from './ProjectInsightsPanel';
+import EntityLinksPanel from '../../custom/components/Vault/EntityLinksPanel';
 import ProjectBanner from './ProjectBanner';
 import BannerEditModal from './BannerEditModal';
 import ProjectTasksSection from './ProjectTasksSection';
@@ -1099,6 +1100,9 @@ const ProjectDetails: React.FC = () => {
                             }}
                         />
                     )}
+
+                    {/* === AVANCER SIMPLEMENT === Vault bidirectional links */}
+                    {project && <EntityLinksPanel entityType="project" entityUid={project.uid} />}
 
                     <ProjectModal
                         isOpen={isModalOpen}

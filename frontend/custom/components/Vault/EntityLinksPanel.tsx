@@ -52,7 +52,7 @@ export default function EntityLinksPanel({
         if (onNavigateToVault) {
             onNavigateToVault(path);
         } else {
-            window.location.href = `/vault?path=${encodeURIComponent(path)}`;
+            window.location.href = `/custom/vault?path=${encodeURIComponent(path)}`;
         }
     };
 

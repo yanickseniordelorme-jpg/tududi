@@ -73,12 +73,17 @@ function BlockNoteEditor({ content, onChange, isDarkMode, placeholder }: {
     const onChangeRef = useRef(onChange);
     onChangeRef.current = onChange;
 
-    // Load content into editor when it changes externally
+    // Track if initial load is done
+    const hasLoadedRef = useRef(false);
+
+    // Load content into editor ONLY on initial mount or file switch (not on every keystroke)
     useEffect(() => {
         if (!editor) return;
-        if (loadedContentRef.current === content) return;
+        // Skip if we already loaded this exact content
+        if (loadedContentRef.current === content && hasLoadedRef.current) return;
 
         loadedContentRef.current = content;
+        hasLoadedRef.current = true;
         isLoadingContent.current = true;
 
         try {
