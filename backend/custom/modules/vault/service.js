@@ -401,12 +401,36 @@ async function deleteLink(uid, user_id) {
     return { success: true };
 }
 
+
+// --- Arnold Classify (fire-and-forget via signal file) ---
+
+function requestArnoldClassify(relativePath) {
+    // Verify file exists
+    resolveSafe(relativePath);
+
+    // Write signal file in vault
+    var signalDir = path.join(VAULT_ROOT, '.arnold');
+    if (!fs.existsSync(signalDir)) {
+        fs.mkdirSync(signalDir, { recursive: true });
+    }
+    var signalFile = path.join(signalDir, 'classify-' + Date.now() + '.json');
+    var signal = {
+        action: 'classify',
+        path: relativePath,
+        timestamp: new Date().toISOString(),
+    };
+    fs.writeFileSync(signalFile, JSON.stringify(signal, null, 2));
+
+    return { sent: true, path: relativePath };
+}
+
 // Expose absolute path (for raw file serving)
 function resolveFilePath(relativePath) {
     return resolveSafe(relativePath);
 }
 
 module.exports = {
+    requestArnoldClassify: requestArnoldClassify,
     resolveFilePath: resolveFilePath,
     getTree: getTree,
     readFile: readFile,

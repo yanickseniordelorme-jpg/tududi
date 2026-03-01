@@ -169,3 +169,19 @@ export const deleteLink = async (uid: string): Promise<void> => {
     });
     await handleAuthResponse(response, 'Failed to delete vault link.');
 };
+
+// Arnold classify — auto-fill metadata and move file
+// Arnold classify — fire-and-forget via Telegram
+export async function classifyFile(path: string): Promise<{ sent: boolean; path: string }> {
+    const response = await fetch(getApiPath('v1/vault/classify'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ path }),
+    });
+    if (!response.ok) {
+        const err = await response.json().catch(() => ({ error: 'Erreur' }));
+        throw new Error(err.error || `Erreur: ${response.status}`);
+    }
+    return response.json();
+}

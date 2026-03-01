@@ -12,6 +12,22 @@ function handleError(res, err) {
     return res.status(500).json({ error: 'Erreur interne' });
 }
 
+
+// POST /vault/classify — Fire-and-forget: ping Arnold via Telegram
+async function classifyVault(req, res) {
+    try {
+        var filePath = req.body.path;
+        if (!filePath) {
+            return res.status(400).json({ error: 'Paramètre "path" requis' });
+        }
+
+        var result = await service.requestArnoldClassify(filePath);
+        res.json(result);
+    } catch (err) {
+        handleError(res, err);
+    }
+}
+
 // GET /vault/file/raw?path=... — serve raw file (images, etc.)
 function getRawFile(req, res) {
     try {
@@ -198,6 +214,7 @@ async function deleteLink(req, res) {
 }
 
 module.exports = {
+    classifyVault: classifyVault,
     getRawFile: getRawFile,
     getTree: getTree,
     getFile: getFile,

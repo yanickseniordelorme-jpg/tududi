@@ -1,9 +1,10 @@
 // === AVANCER SIMPLEMENT — Frontmatter Panel (Right Sidebar) ===
-import React, { useCallback } from 'react';
-import { XMarkIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
+import React, { useCallback, useState } from 'react';
+import { XMarkIcon, InformationCircleIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import TypographySettings, { TypographyConfig } from './TypographySettings';
 import VaultLinksWidget from './VaultLinksWidget';
 import type { VaultFrontmatter } from '../../types/vault';
+import { classifyFile } from '../../utils/vaultService';
 import {
     FRONTMATTER_TYPES,
     FRONTMATTER_STATUTS,
@@ -66,6 +67,23 @@ export default function FrontmatterPanel({
         [frontmatter.thèmes, updateField]
     );
 
+    // Arnold classify — fire-and-forget
+    const [classifyStatus, setClassifyStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+
+    const handleClassify = useCallback(async () => {
+        if (!vaultPath || classifyStatus === 'sending') return;
+        setClassifyStatus('sending');
+        try {
+            await classifyFile(vaultPath);
+            setClassifyStatus('sent');
+            // Reset after 5s
+            setTimeout(() => setClassifyStatus('idle'), 5000);
+        } catch {
+            setClassifyStatus('error');
+            setTimeout(() => setClassifyStatus('idle'), 3000);
+        }
+    }, [vaultPath, classifyStatus]);
+
     const statutColor = frontmatter.statut
         ? STATUT_COLORS[frontmatter.statut] || ''
         : '';
@@ -96,13 +114,41 @@ export default function FrontmatterPanel({
                 <span className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Métadonnées
                 </span>
-                <button
-                    onClick={onToggleCollapse}
-                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-                >
-                    <XMarkIcon className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1">
+                    {vaultPath && (
+                        <button
+                            onClick={handleClassify}
+                            disabled={classifyStatus === 'sending'}
+                            className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-all ${
+                                classifyStatus === 'sending'
+                                    ? 'bg-amber-500/20 text-amber-400 cursor-wait'
+                                    : classifyStatus === 'sent'
+                                    ? 'bg-green-500/20 text-green-400'
+                                    : classifyStatus === 'error'
+                                    ? 'bg-red-500/20 text-red-400'
+                                    : 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 hover:text-amber-300'
+                            }`}
+                            title="Arnold analyse et classe ce fichier"
+                        >
+                            <SparklesIcon className={`h-3.5 w-3.5 ${classifyStatus === 'sending' ? 'animate-spin' : ''}`} />
+                            {classifyStatus === 'sending' ? '...' : classifyStatus === 'sent' ? 'Envoyé ✓' : classifyStatus === 'error' ? 'Erreur' : 'Arnold'}
+                        </button>
+                    )}
+                    <button
+                        onClick={onToggleCollapse}
+                        className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                    >
+                        <XMarkIcon className="h-4 w-4" />
+                    </button>
+                </div>
             </div>
+
+            {/* Classify status */}
+            {classifyStatus === 'sent' && (
+                <div className="mx-3 mt-2 px-2 py-1.5 rounded bg-green-500/10 text-green-400 text-xs">
+                    Arnold travaille... tu auras un message quand c'est fait.
+                </div>
+            )}
 
             {/* Fields */}
             <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">

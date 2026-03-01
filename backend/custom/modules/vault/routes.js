@@ -20,6 +20,9 @@ router.post('/vault/folder', controller.createFolder);
 // Rename (file or folder)
 router.patch('/vault/rename', controller.renameItem);
 
+// Arnold classify
+router.post('/vault/classify', controller.classifyVault);
+
 // Raw file serving (images, etc.)
 router.get('/vault/file/raw', controller.getRawFile);
 
