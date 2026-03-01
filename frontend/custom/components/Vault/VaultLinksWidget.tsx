@@ -90,10 +90,12 @@ export default function VaultLinksWidget({ vaultPath }: VaultLinksWidgetProps) {
 
             if (tasksRes.ok) {
                 const data = await tasksRes.json();
-                const tasks = data.tasks || data || [];
+                // Search API returns {results: [...]} with items having .name
+                const tasks = data.results || data.tasks || (Array.isArray(data) ? data : []);
                 for (const t of tasks) {
-                    if (t.title?.toLowerCase().includes(q.toLowerCase())) {
-                        items.push({ uid: t.uid, title: t.title, type: 'task' });
+                    const name = t.name || t.title || '';
+                    if (name.toLowerCase().includes(q.toLowerCase())) {
+                        items.push({ uid: t.uid, title: name, type: 'task' });
                     }
                 }
             }
