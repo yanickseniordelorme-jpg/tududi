@@ -22,6 +22,7 @@ interface FrontmatterPanelProps {
     typoConfig?: TypographyConfig;
     onTypoUpdate?: (key: keyof TypographyConfig, value: number) => void;
     onTypoReset?: () => void;
+    onClassified?: (newPath: string, frontmatter: Record<string, unknown>) => void;
 }
 
 export default function FrontmatterPanel({
@@ -34,6 +35,7 @@ export default function FrontmatterPanel({
     typoConfig,
     onTypoUpdate,
     onTypoReset,
+    onClassified,
 }: FrontmatterPanelProps) {
     const updateField = useCallback(
         (field: string, value: unknown) => {
@@ -67,22 +69,25 @@ export default function FrontmatterPanel({
         [frontmatter.thèmes, updateField]
     );
 
-    // Arnold classify — fire-and-forget
-    const [classifyStatus, setClassifyStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+    // Arnold classify — synchronous via Gemini
+    const [classifyStatus, setClassifyStatus] = useState<'idle' | 'working' | 'done' | 'error'>('idle');
 
     const handleClassify = useCallback(async () => {
-        if (!vaultPath || classifyStatus === 'sending') return;
-        setClassifyStatus('sending');
+        if (!vaultPath || classifyStatus === 'working') return;
+        setClassifyStatus('working');
         try {
-            await classifyFile(vaultPath);
-            setClassifyStatus('sent');
-            // Reset after 5s
-            setTimeout(() => setClassifyStatus('idle'), 5000);
+            const result = await classifyFile(vaultPath);
+            onChange(result.frontmatter as VaultFrontmatter);
+            if (result.moved && onClassified) {
+                onClassified(result.newPath, result.frontmatter);
+            }
+            setClassifyStatus('done');
+            setTimeout(() => setClassifyStatus('idle'), 3000);
         } catch {
             setClassifyStatus('error');
             setTimeout(() => setClassifyStatus('idle'), 3000);
         }
-    }, [vaultPath, classifyStatus]);
+    }, [vaultPath, classifyStatus, onChange, onClassified]);
 
     const statutColor = frontmatter.statut
         ? STATUT_COLORS[frontmatter.statut] || ''
@@ -118,11 +123,11 @@ export default function FrontmatterPanel({
                     {vaultPath && (
                         <button
                             onClick={handleClassify}
-                            disabled={classifyStatus === 'sending'}
+                            disabled={classifyStatus === 'working'}
                             className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-all ${
-                                classifyStatus === 'sending'
+                                classifyStatus === 'working'
                                     ? 'bg-amber-500/20 text-amber-400 cursor-wait'
-                                    : classifyStatus === 'sent'
+                                    : classifyStatus === 'done'
                                     ? 'bg-green-500/20 text-green-400'
                                     : classifyStatus === 'error'
                                     ? 'bg-red-500/20 text-red-400'
@@ -130,8 +135,8 @@ export default function FrontmatterPanel({
                             }`}
                             title="Arnold analyse et classe ce fichier"
                         >
-                            <SparklesIcon className={`h-3.5 w-3.5 ${classifyStatus === 'sending' ? 'animate-spin' : ''}`} />
-                            {classifyStatus === 'sending' ? '...' : classifyStatus === 'sent' ? 'Envoyé ✓' : classifyStatus === 'error' ? 'Erreur' : 'Arnold'}
+                            <SparklesIcon className={`h-3.5 w-3.5 ${classifyStatus === 'working' ? 'animate-spin' : ''}`} />
+                            {classifyStatus === 'working' ? '...' : classifyStatus === 'done' ? 'Classé ✓' : classifyStatus === 'error' ? 'Erreur' : 'Arnold'}
                         </button>
                     )}
                     <button
@@ -144,9 +149,9 @@ export default function FrontmatterPanel({
             </div>
 
             {/* Classify status */}
-            {classifyStatus === 'sent' && (
+            {classifyStatus === 'done' && (
                 <div className="mx-3 mt-2 px-2 py-1.5 rounded bg-green-500/10 text-green-400 text-xs">
-                    Arnold travaille... tu auras un message quand c'est fait.
+                    ✨ Fichier classé et déplacé
                 </div>
             )}
 

@@ -171,8 +171,14 @@ export const deleteLink = async (uid: string): Promise<void> => {
 };
 
 // Arnold classify — auto-fill metadata and move file
-// Arnold classify — fire-and-forget via Telegram
-export async function classifyFile(path: string): Promise<{ sent: boolean; path: string }> {
+// Arnold classify — synchronous via Gemini
+export async function classifyFile(path: string): Promise<{
+    frontmatter: Record<string, unknown>;
+    moved: boolean;
+    oldPath: string;
+    newPath: string;
+    classification: Record<string, unknown>;
+}> {
     const response = await fetch(getApiPath('v1/vault/classify'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

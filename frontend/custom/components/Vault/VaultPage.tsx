@@ -375,6 +375,13 @@ export default function VaultPage() {
                                 typoConfig={typoConfig}
                                 onTypoUpdate={typoUpdate}
                                 onTypoReset={typoReset}
+                                onClassified={async (newPath) => {
+                                    const data = await fetchTree();
+                                    setTree(data);
+                                    setSelectedPath(newPath);
+                                    window.history.replaceState({}, '', '/custom/vault?path=' + encodeURIComponent(newPath));
+                                    showSuccessToast('Fichier classé par Arnold ✨');
+                                }}
                             />
                         </>
                     ) : (

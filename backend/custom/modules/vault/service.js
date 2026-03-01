@@ -402,26 +402,148 @@ async function deleteLink(uid, user_id) {
 }
 
 
-// --- Arnold Classify (fire-and-forget via signal file) ---
+// --- Arnold Classify (Gemini Flash) ---
 
-function requestArnoldClassify(relativePath) {
-    // Verify file exists
-    resolveSafe(relativePath);
+var GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 
-    // Write signal file in vault
-    var signalDir = path.join(VAULT_ROOT, '.arnold');
-    if (!fs.existsSync(signalDir)) {
-        fs.mkdirSync(signalDir, { recursive: true });
+async function classifyFile(relativePath) {
+    if (!GEMINI_API_KEY) {
+        throw { code: 500, message: 'GEMINI_API_KEY non configurée' };
     }
-    var signalFile = path.join(signalDir, 'classify-' + Date.now() + '.json');
-    var signal = {
-        action: 'classify',
-        path: relativePath,
-        timestamp: new Date().toISOString(),
-    };
-    fs.writeFileSync(signalFile, JSON.stringify(signal, null, 2));
 
-    return { sent: true, path: relativePath };
+    // Read file
+    var fileData = readFile(relativePath);
+    var content = fileData.content || '';
+    var existingFm = fileData.frontmatter || {};
+    var contentPreview = content.substring(0, 3000);
+
+    // Get linked entities (best effort)
+    var linkedEntities = '';
+    try {
+        var links = await getLinks({ vault_path: relativePath }, null);
+        linkedEntities = links.map(function(l) {
+            return l.entity_type + ': ' + (l.label || l.entity_uid);
+        }).join(', ');
+    } catch(e) {}
+
+    var prompt = 'Tu es Arnold, assistant d\'organisation de contenu pour Avancer Simplement (thérapie/relation d\'aide).\n\n'
+        + 'Analyse ce fichier vault et retourne un JSON avec les métadonnées.\n\n'
+        + 'FICHIER: ' + relativePath + '\n'
+        + 'CONTENU (extrait):\n' + contentPreview + '\n\n'
+        + 'LIENS TUDUDI: ' + (linkedEntities || 'aucun') + '\n'
+        + 'FRONTMATTER EXISTANT: ' + JSON.stringify(existingFm) + '\n\n'
+        + 'DOSSIERS:\n'
+        + '- 01-contenu/articles : articles de blog, textes de fond\n'
+        + '- 01-contenu/brouillons : contenu en cours de rédaction\n'
+        + '- 01-contenu/posts : posts réseaux sociaux (courts)\n'
+        + '- 01-contenu/references : docs de référence, guides, prompts\n'
+        + '- 01-contenu/cours : matériel de formation\n'
+        + '- 01-contenu/lexique : définitions, glossaires\n'
+        + '- _triage : fichiers inclassables ou à revoir\n\n'
+        + 'TYPES: article, vidéo, plan, référence, méthode, prompt, liste\n'
+        + 'STATUTS: brouillon, en_cours, prêt, publié, dépassé\n'
+        + 'LANGUES: fr, en\n\n'
+        + 'Retourne UNIQUEMENT un JSON valide (pas de markdown, pas de texte autour):\n'
+        + '{"type":"...","statut":"...","langue":"...","tags":["tag1","tag2"],"notes_arnold":"1-2 phrases utiles","target_folder":"dossier/cible"}\n\n'
+        + 'Règles:\n'
+        + '- Tags en kebab-case, 2-5 tags pertinents\n'
+        + '- Contenu vide/court → statut brouillon, target_folder _triage\n'
+        + '- notes_arnold = observation utile, pas un résumé\n'
+        + '- Garde les valeurs existantes si déjà correctes';
+
+    // Call Gemini
+    var https = require('https');
+    var url = '/v1beta/models/gemini-2.5-flash:generateContent?key=' + GEMINI_API_KEY;
+    var response = await new Promise(function(resolve, reject) {
+        var body = JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' },
+        });
+        var options = {
+            hostname: 'generativelanguage.googleapis.com',
+            path: url,
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Content-Length': Buffer.byteLength(body),
+            },
+        };
+        var req = https.request(options, function(res) {
+            var data = '';
+            res.on('data', function(chunk) { data += chunk; });
+            res.on('end', function() {
+                try { resolve(JSON.parse(data)); }
+                catch(e) { reject(new Error('Réponse Gemini invalide')); }
+            });
+        });
+        req.on('error', reject);
+        req.write(body);
+        req.end();
+    });
+
+    if (response.error) {
+        throw { code: 502, message: 'Gemini: ' + (response.error.message || 'erreur') };
+    }
+
+    var rawText = response.candidates[0].content.parts[0].text.trim();
+    rawText = rawText.replace(/^```json\n?/, '').replace(/\n?```$/, '').trim();
+    var classification;
+    try { classification = JSON.parse(rawText); }
+    catch(e) { throw { code: 502, message: 'JSON invalide: ' + rawText.substring(0, 200) }; }
+
+    return classification;
+}
+
+async function applyClassification(relativePath, classification) {
+    // 1. Update frontmatter
+    var fileData = readFile(relativePath);
+    var content = fileData.content || '';
+    var fm = fileData.frontmatter || {};
+
+    if (classification.type) fm.type = classification.type;
+    if (classification.statut) fm.statut = classification.statut;
+    if (classification.langue) fm.langue = classification.langue;
+    if (classification.tags && classification.tags.length > 0) fm.thèmes = classification.tags;
+    if (classification.notes_arnold) fm.notes_arnold = classification.notes_arnold;
+    fm.modified = new Date().toISOString().split('T')[0];
+
+    writeFile(relativePath, content, fm);
+
+    // 2. Move if needed
+    var targetFolder = classification.target_folder || '_triage';
+    var currentFolder = relativePath.includes('/') ? relativePath.substring(0, relativePath.lastIndexOf('/')) : '';
+    var fileName = relativePath.includes('/') ? relativePath.substring(relativePath.lastIndexOf('/') + 1) : relativePath;
+    var newPath = targetFolder + '/' + fileName;
+
+    var moved = false;
+    if (currentFolder !== targetFolder && relativePath !== newPath) {
+        var targetAbsolute = resolveSafe(targetFolder);
+        if (!fs.existsSync(targetAbsolute)) {
+            fs.mkdirSync(targetAbsolute, { recursive: true });
+        }
+        var newAbsolute = resolveSafe(newPath);
+        if (fs.existsSync(newAbsolute)) {
+            var base = fileName.replace(/\.md$/, '');
+            newPath = targetFolder + '/' + base + '-' + Date.now() + '.md';
+        }
+        renameItem(relativePath, newPath);
+
+        // Update vault links
+        try {
+            var VaultLink = getVaultLink();
+            await VaultLink.update({ vault_path: newPath }, { where: { vault_path: relativePath } });
+        } catch(e) {}
+
+        moved = true;
+    }
+
+    return {
+        frontmatter: fm,
+        moved: moved,
+        oldPath: relativePath,
+        newPath: moved ? newPath : relativePath,
+        classification: classification,
+    };
 }
 
 // Expose absolute path (for raw file serving)
@@ -430,7 +552,8 @@ function resolveFilePath(relativePath) {
 }
 
 module.exports = {
-    requestArnoldClassify: requestArnoldClassify,
+    classifyFile: classifyFile,
+    applyClassification: applyClassification,
     resolveFilePath: resolveFilePath,
     getTree: getTree,
     readFile: readFile,

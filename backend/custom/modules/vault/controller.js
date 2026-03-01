@@ -13,7 +13,7 @@ function handleError(res, err) {
 }
 
 
-// POST /vault/classify — Fire-and-forget: ping Arnold via Telegram
+// POST /vault/classify — Arnold classification via Gemini
 async function classifyVault(req, res) {
     try {
         var filePath = req.body.path;
@@ -21,7 +21,8 @@ async function classifyVault(req, res) {
             return res.status(400).json({ error: 'Paramètre "path" requis' });
         }
 
-        var result = await service.requestArnoldClassify(filePath);
+        var classification = await service.classifyFile(filePath);
+        var result = await service.applyClassification(filePath, classification);
         res.json(result);
     } catch (err) {
         handleError(res, err);
