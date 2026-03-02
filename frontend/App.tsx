@@ -9,7 +9,8 @@ import Projects from './components/Projects';
 import AreaDetails from './components/Area/AreaDetails';
 import Areas from './components/Areas';
 import TagDetails from './components/Tag/TagDetails';
-import Tags from './components/Tags';
+// [AS] Tags unifié — remplace la page upstream par GlobalTags
+import Tags from './custom/components/Tags/GlobalTags';
 import Views from './components/Views';
 import ViewDetail from './components/ViewDetail';
 import Notes from './components/Notes';
