@@ -359,9 +359,22 @@ export default function VaultPage() {
                             })}
                             <button
                                 onClick={() => {
-                                    navigator.clipboard.writeText(selectedPath);
-                                    setPathCopied(true);
-                                    setTimeout(() => setPathCopied(false), 2000);
+                                    try {
+                                        // Fallback for non-HTTPS contexts
+                                        const ta = document.createElement('textarea');
+                                        ta.value = selectedPath;
+                                        ta.style.position = 'fixed';
+                                        ta.style.opacity = '0';
+                                        document.body.appendChild(ta);
+                                        ta.select();
+                                        document.execCommand('copy');
+                                        document.body.removeChild(ta);
+                                        setPathCopied(true);
+                                        setTimeout(() => setPathCopied(false), 2000);
+                                    } catch {
+                                        // Last resort
+                                        navigator.clipboard?.writeText(selectedPath);
+                                    }
                                 }}
                                 className="ml-1 p-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors shrink-0"
                                 title="Copier le chemin"
