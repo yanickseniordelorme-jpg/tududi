@@ -1,5 +1,6 @@
 // === AVANCER SIMPLEMENT — Journal Page (BlockNote WYSIWYG) ===
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import { XMarkIcon, ClipboardDocumentIcon, ClipboardDocumentCheckIcon } from '@heroicons/react/24/outline';
@@ -186,7 +187,17 @@ export default function JournalPage() {
         }
     }, []);
 
+    const [searchParams] = useSearchParams();
+
     useEffect(() => { loadEntries(); }, [loadEntries]);
+
+    // Handle ?new=true from sidebar + button
+    useEffect(() => {
+        if (searchParams.get('new') === 'true') {
+            window.history.replaceState({}, '', window.location.pathname);
+            newEntry();
+        }
+    }, [searchParams]);
 
     // --- Auto-save ---
 

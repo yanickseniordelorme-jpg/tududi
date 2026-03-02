@@ -196,13 +196,14 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
                     tabIndex={0}
                     onClick={(e) => {
                         e.stopPropagation();
-                        handleNavClick('/custom/vault?new=true', 'Vault', <FolderOpenIcon className="h-5 w-5" />);
+                        // Navigate with a unique key to force re-trigger even if already on vault page
+                        handleNavClick(`/custom/vault?new=true&t=${Date.now()}`, 'Vault', <FolderOpenIcon className="h-5 w-5" />);
                     }}
                     onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                             e.stopPropagation();
                             e.preventDefault();
-                            handleNavClick('/custom/vault?new=true', 'Vault', <FolderOpenIcon className="h-5 w-5" />);
+                            handleNavClick(`/custom/vault?new=true&t=${Date.now()}`, 'Vault', <FolderOpenIcon className="h-5 w-5" />);
                         }
                     }}
                     className="text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white focus:outline-none cursor-pointer"
@@ -228,6 +229,26 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
                 <div className="flex items-center">
                     <BookOpenIcon className="h-5 w-5" />
                     <span className="ml-2">Journal</span>
+                </div>
+                <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        handleNavClick(`/custom/journal?new=true&t=${Date.now()}`, 'Journal', <BookOpenIcon className="h-5 w-5" />);
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            handleNavClick(`/custom/journal?new=true&t=${Date.now()}`, 'Journal', <BookOpenIcon className="h-5 w-5" />);
+                        }
+                    }}
+                    className="text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white focus:outline-none cursor-pointer"
+                    aria-label="New journal entry"
+                    title="New journal entry"
+                >
+                    <PlusCircleIcon className="h-5 w-5" />
                 </div>
               </button>
             </li>

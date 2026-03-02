@@ -1,5 +1,6 @@
 // === AVANCER SIMPLEMENT — Vault Page (Main Container) ===
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useDebouncedCallback } from 'use-debounce';
 import { Bars3Icon, CheckIcon, ExclamationTriangleIcon, ClipboardDocumentIcon, ClipboardDocumentCheckIcon } from '@heroicons/react/24/outline';
 import { useToast } from '../../../components/Shared/ToastContext';
@@ -74,10 +75,12 @@ export default function VaultPage() {
     const lastModifiedRef = useRef<string | undefined>(undefined);
     const [pathCopied, setPathCopied] = useState(false);
 
-    // Load both trees on mount
+    const [searchParams] = useSearchParams();
+
+    // Load both trees on mount + re-trigger on ?new=true navigation
     useEffect(() => {
         loadTrees();
-    }, []);
+    }, [searchParams]);
 
     async function loadTrees() {
         setIsTreeLoading(true);
