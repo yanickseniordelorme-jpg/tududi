@@ -157,7 +157,7 @@ export default function JournalPage() {
     const loadEntries = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await fetchEntries({ limit: 100 });
+            const res = await fetchEntries({ limit: 5 });
             setEntries(res.entries);
             setTotal(res.total);
             // Restore last opened entry
