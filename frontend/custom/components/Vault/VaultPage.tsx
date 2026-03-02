@@ -1,7 +1,7 @@
 // === AVANCER SIMPLEMENT — Vault Page (Main Container) ===
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useDebouncedCallback } from 'use-debounce';
-import { Bars3Icon, CheckIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { Bars3Icon, CheckIcon, ExclamationTriangleIcon, ClipboardDocumentIcon, ClipboardDocumentCheckIcon } from '@heroicons/react/24/outline';
 import { useToast } from '../../../components/Shared/ToastContext';
 import VaultSidebar from './VaultSidebar';
 import VaultEditor from './VaultEditor';
@@ -72,6 +72,7 @@ export default function VaultPage() {
     const { config: typoConfig, update: typoUpdate, reset: typoReset } = useTypography();
 
     const lastModifiedRef = useRef<string | undefined>(undefined);
+    const [pathCopied, setPathCopied] = useState(false);
 
     // Load both trees on mount
     useEffect(() => {
@@ -356,6 +357,21 @@ export default function VaultPage() {
                                     </span>
                                 );
                             })}
+                            <button
+                                onClick={() => {
+                                    navigator.clipboard.writeText(selectedPath);
+                                    setPathCopied(true);
+                                    setTimeout(() => setPathCopied(false), 2000);
+                                }}
+                                className="ml-1 p-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors shrink-0"
+                                title="Copier le chemin"
+                            >
+                                {pathCopied ? (
+                                    <ClipboardDocumentCheckIcon className="h-3.5 w-3.5 text-green-500" />
+                                ) : (
+                                    <ClipboardDocumentIcon className="h-3.5 w-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" />
+                                )}
+                            </button>
                         </>
                     ) : (
                         <span className="font-semibold text-gray-700 dark:text-gray-300">Vault</span>
