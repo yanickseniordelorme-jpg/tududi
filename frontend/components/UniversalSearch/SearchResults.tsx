@@ -8,8 +8,9 @@ import {
     RectangleStackIcon,
     DocumentTextIcon,
     TagIcon,
+    BookOpenIcon,
 } from '@heroicons/react/24/outline';
-import { searchUniversal } from '../../utils/searchService';
+import { searchUniversal, searchJournal } from '../../utils/searchService';
 import { getApiPath } from '../../config/paths';
 
 interface SearchResultsProps {
@@ -24,7 +25,7 @@ interface SearchResultsProps {
 }
 
 interface SearchResult {
-    type: 'Task' | 'Project' | 'Area' | 'Note' | 'Tag' | 'Vault';
+    type: 'Task' | 'Project' | 'Area' | 'Note' | 'Tag' | 'Vault' | 'Journal';
     id: number;
     uid?: string;
     name: string;
@@ -126,8 +127,26 @@ const SearchResults: React.FC<SearchResultsProps> = ({
                     promises.push(Promise.resolve([]));
                 }
 
-                const [standardResults, vaultResults] = await Promise.all(promises);
-                setResults([...standardResults, ...vaultResults]);
+                // === AVANCER SIMPLEMENT — Journal search ===
+                const includeJournal = selectedFilters.length === 0 || selectedFilters.includes('Journal');
+                if (includeJournal && searchQuery.trim().length >= 2) {
+                    promises.push(
+                        searchJournal(searchQuery.trim())
+                            .then(items => items.map((item, idx) => ({
+                                type: 'Journal' as const,
+                                id: 90000 + idx,
+                                uid: item.uid,
+                                name: item.name,
+                                description: item.description,
+                            })))
+                            .catch(() => [] as SearchResult[])
+                    );
+                } else {
+                    promises.push(Promise.resolve([]));
+                }
+
+                const [standardResults, vaultResults, journalResults] = await Promise.all(promises);
+                setResults([...standardResults, ...vaultResults, ...journalResults]);
             } catch (error) {
                 console.error('Search failed:', error);
                 setResults([]);
@@ -165,6 +184,9 @@ const SearchResults: React.FC<SearchResultsProps> = ({
             // === AVANCER SIMPLEMENT ===
             case 'Vault':
                 return <FolderOpenIcon className="h-5 w-5 text-teal-500" />;
+            // === AVANCER SIMPLEMENT — Journal ===
+            case 'Journal':
+                return <BookOpenIcon className="h-5 w-5 text-amber-500" />;
             default:
                 return null;
         }
@@ -231,6 +253,11 @@ const SearchResults: React.FC<SearchResultsProps> = ({
                 if (result.uid) {
                     navigate(`/custom/vault?path=${encodeURIComponent(result.uid)}`);
                 }
+                break;
+            }
+            // === AVANCER SIMPLEMENT — Journal ===
+            case 'Journal': {
+                navigate('/custom/journal');
                 break;
             }
         }

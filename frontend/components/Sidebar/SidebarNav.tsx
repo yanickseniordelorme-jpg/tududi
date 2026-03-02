@@ -8,7 +8,7 @@ import {
     ClockIcon,
     CalendarIcon,
 } from '@heroicons/react/24/solid';
-import { PlusCircleIcon, FolderOpenIcon } from '@heroicons/react/24/outline';
+import { PlusCircleIcon, FolderOpenIcon, BookOpenIcon } from '@heroicons/react/24/outline';
 import { useStore } from '../../store/useStore';
 import { loadInboxItemsToStore } from '../../utils/inboxService';
 import { getFeatureFlags, FeatureFlags } from '../../utils/featureFlags';
@@ -210,6 +210,24 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
                     title="New vault file"
                 >
                     <PlusCircleIcon className="h-5 w-5" />
+                </div>
+              </button>
+            </li>
+
+            {/* === AVANCER SIMPLEMENT — Journal === */}
+            <li>
+              <button
+                onClick={() => handleNavClick('/custom/journal', 'Journal', <BookOpenIcon className="h-5 w-5" />)}
+                data-testid="sidebar-nav-journal"
+                className={`w-full text-left px-4 py-1 flex items-center justify-between rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-200 ${
+                    location.pathname.startsWith('/custom/journal')
+                        ? 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-white'
+                        : 'text-gray-700 dark:text-gray-300'
+                }`}
+              >
+                <div className="flex items-center">
+                    <BookOpenIcon className="h-5 w-5" />
+                    <span className="ml-2">Journal</span>
                 </div>
               </button>
             </li>

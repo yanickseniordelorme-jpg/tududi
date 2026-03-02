@@ -3,7 +3,7 @@
 const customConfig = {
     featureFlags: {
         vault: true,
-        journal: false,
+        journal: true,
         dashboard: false,
     },
     vaultPath: process.env.VAULT_PATH || '/vaults/vault-contenu/',

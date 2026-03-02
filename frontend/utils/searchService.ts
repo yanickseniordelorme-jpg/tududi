@@ -14,7 +14,7 @@ interface SearchParams {
 }
 
 interface SearchResult {
-    type: 'Task' | 'Project' | 'Area' | 'Note' | 'Tag';
+    type: 'Task' | 'Project' | 'Area' | 'Note' | 'Tag' | 'Journal';
     id: number;
     uid?: string;
     name: string;
@@ -108,5 +108,47 @@ export const searchUniversal = async (
     }
 };
 
+
+// === AVANCER SIMPLEMENT — Journal Search ===
+interface JournalSearchResult {
+    type: 'Journal';
+    uid: string;
+    name: string;
+    description?: string;
+    date?: string;
+    mood?: number | null;
+}
+
+export const searchJournal = async (
+    query: string
+): Promise<JournalSearchResult[]> => {
+    if (!query || query.length < 2) return [];
+    try {
+        const params = new URLSearchParams({ q: query, limit: '10' });
+        const response = await fetch(
+            getApiPath(`v1/journal?${params.toString()}`),
+            {
+                method: 'GET',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+            }
+        );
+        if (!response.ok) return [];
+        const data = await response.json();
+        const entries = data.entries || [];
+        return entries.map((e: { uid: string; date: string; content: string; mood: number | null }) => ({
+            type: 'Journal' as const,
+            uid: e.uid,
+            name: e.date + ' — ' + e.content.substring(0, 60) + (e.content.length > 60 ? '…' : ''),
+            description: e.content.substring(0, 120),
+            date: e.date,
+            mood: e.mood,
+        }));
+    } catch (e) {
+        console.error('Error searching journal:', e);
+        return [];
+    }
+};
+
 // Export types for use in components
-export type { SearchParams, SearchResult, Pagination, SearchResponse };
+export type { SearchParams, SearchResult, Pagination, SearchResponse, JournalSearchResult };

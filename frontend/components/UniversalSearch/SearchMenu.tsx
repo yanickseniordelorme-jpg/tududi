@@ -46,6 +46,12 @@ const filterTypes = [
         labelKey: 'search.entityTypes.vault',
         color: 'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200',
     },
+    // === AVANCER SIMPLEMENT — Journal ===
+    {
+        value: 'Journal',
+        labelKey: 'search.entityTypes.journal',
+        color: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200',
+    },
 ];
 
 const priorityOptions = [
