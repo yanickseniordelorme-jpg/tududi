@@ -15,18 +15,18 @@ function getModel() {
 
 // Accès à sequelize et modèles upstream
 function getDb() {
-    return require('../../../../models');
+    return require('../../../models');
 }
 
 // --- Helpers tags ---
 
-async function getOrCreateTag(db, name) {
+async function getOrCreateTag(db, name, userId) {
     const trimmed = name.trim().toLowerCase();
     if (!trimmed) return null;
 
     var [tag] = await db.Tag.findOrCreate({
-        where: { name: trimmed },
-        defaults: { name: trimmed },
+        where: { name: trimmed, user_id: userId },
+        defaults: { name: trimmed, user_id: userId },
     });
     return tag;
 }
@@ -39,7 +39,7 @@ async function getEntryTags(db, entryId) {
     return rows.map(function(r) { return r.name; });
 }
 
-async function setEntryTags(db, entryId, tagNames) {
+async function setEntryTags(db, entryId, tagNames, userId) {
     // Supprimer les anciens liens
     await db.sequelize.query(
         'DELETE FROM as_journal_entry_tags WHERE journal_entry_id = :entryId',
@@ -49,7 +49,7 @@ async function setEntryTags(db, entryId, tagNames) {
     if (!tagNames || tagNames.length === 0) return;
 
     for (var i = 0; i < tagNames.length; i++) {
-        var tag = await getOrCreateTag(db, tagNames[i]);
+        var tag = await getOrCreateTag(db, tagNames[i], userId);
         if (!tag) continue;
         try {
             await db.sequelize.query(
@@ -161,7 +161,7 @@ async function create(userId, data) {
 
     // Tags
     if (data.tags && data.tags.length > 0) {
-        await setEntryTags(db, entry.id, data.tags);
+        await setEntryTags(db, entry.id, data.tags, userId);
     }
 
     // VaultLink si source_vault_path fourni
@@ -204,7 +204,7 @@ async function update(userId, uid, data) {
     await entry.update(updates);
 
     if (data.tags !== undefined) {
-        await setEntryTags(db, entry.id, data.tags);
+        await setEntryTags(db, entry.id, data.tags, userId);
     }
 
     var tags = await getEntryTags(db, entry.id);
