@@ -360,9 +360,9 @@ export default function VaultPage() {
                             <button
                                 onClick={() => {
                                     try {
-                                        // Fallback for non-HTTPS contexts
+                                        const fullPath = `${selectedVault}/${selectedPath}`;
                                         const ta = document.createElement('textarea');
-                                        ta.value = selectedPath;
+                                        ta.value = fullPath;
                                         ta.style.position = 'fixed';
                                         ta.style.opacity = '0';
                                         document.body.appendChild(ta);
@@ -372,8 +372,7 @@ export default function VaultPage() {
                                         setPathCopied(true);
                                         setTimeout(() => setPathCopied(false), 2000);
                                     } catch {
-                                        // Last resort
-                                        navigator.clipboard?.writeText(selectedPath);
+                                        // ignore
                                     }
                                 }}
                                 className="ml-1 p-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors shrink-0"
