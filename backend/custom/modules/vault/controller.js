@@ -3,6 +3,7 @@
 
 var service = require('./service');
 var logService = require('../../../services/logService');
+var globalTagsService = require('../tags/service');
 
 function handleError(res, err) {
     if (err && err.code && typeof err.code === 'number') {
@@ -95,6 +96,7 @@ function updateFile(req, res) {
         if (result.conflict) {
             return res.status(409).json({ conflict: true, lastModified: result.lastModified });
         }
+        globalTagsService.invalidateCache();
         res.json(result);
     } catch (err) {
         handleError(res, err);
@@ -110,6 +112,7 @@ function createFile(req, res) {
             return res.status(400).json({ error: 'Paramètre "path" requis' });
         }
         var file = service.createFile(body.path, body.content, body.frontmatter, vaultName);
+        globalTagsService.invalidateCache();
         res.status(201).json(file);
     } catch (err) {
         handleError(res, err);
@@ -125,6 +128,7 @@ function deleteFile(req, res) {
             return res.status(400).json({ error: 'Paramètre "path" requis' });
         }
         var result = service.deleteFile(filePath, vaultName);
+        globalTagsService.invalidateCache();
         res.json(result);
     } catch (err) {
         handleError(res, err);

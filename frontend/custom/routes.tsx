@@ -1,8 +1,9 @@
 // === AVANCER SIMPLEMENT — Custom Routes ===
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 
 const VaultPage = React.lazy(() => import('./components/Vault/VaultPage'));
+const JournalPage = React.lazy(() => import('./components/Journal/JournalPage'));
 
 const CustomRoutes = () => (
     <Routes>
@@ -14,8 +15,14 @@ const CustomRoutes = () => (
                 </React.Suspense>
             }
         />
-        {/* Journal intégré dans Vault Personnelle — redirect */}
-        <Route path="journal/*" element={<Navigate to="/custom/vault" replace />} />
+        <Route
+            path="journal/*"
+            element={
+                <React.Suspense fallback={<div className="p-4 animate-pulse text-gray-400">Chargement Journal...</div>}>
+                    <JournalPage />
+                </React.Suspense>
+            }
+        />
     </Routes>
 );
 

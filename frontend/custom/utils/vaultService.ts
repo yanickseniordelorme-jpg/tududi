@@ -182,6 +182,24 @@ export const deleteLink = async (uid: string): Promise<void> => {
     await handleAuthResponse(response, 'Failed to delete vault link.');
 };
 
+// Global tags — agrégation cross-module
+export interface GlobalTag {
+    name: string;
+    sources: string[];
+    total: number;
+}
+
+export const fetchGlobalTags = async (): Promise<GlobalTag[]> => {
+    const response = await fetch(getApiPath('v1/tags/global'), {
+        method: 'GET',
+        credentials: 'include',
+        headers: getDefaultHeaders(),
+    });
+    if (!response.ok) return [];
+    const data = await response.json();
+    return data.tags || [];
+};
+
 // Arnold classify — auto-fill metadata and move file
 export async function classifyFile(filePath: string, vault?: VaultName): Promise<{
     frontmatter: Record<string, unknown>;

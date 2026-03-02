@@ -4,7 +4,7 @@ import { XMarkIcon, InformationCircleIcon, SparklesIcon } from '@heroicons/react
 import TypographySettings, { TypographyConfig } from './TypographySettings';
 import VaultLinksWidget from './VaultLinksWidget';
 import type { VaultFrontmatter } from '../../types/vault';
-import { classifyFile } from '../../utils/vaultService';
+import { classifyFile, fetchGlobalTags, GlobalTag } from '../../utils/vaultService';
 import {
     FRONTMATTER_TYPES,
     FRONTMATTER_STATUTS,
@@ -92,6 +92,14 @@ export default function FrontmatterPanel({
     // Arnold classify — synchronous via Gemini
     const [classifyStatus, setClassifyStatus] = useState<'idle' | 'working' | 'done' | 'error'>('idle');
 
+    // Global tags autocomplete
+    const [globalTagNames, setGlobalTagNames] = useState<string[]>([]);
+    useEffect(() => {
+        fetchGlobalTags().then((tags) => {
+            setGlobalTagNames(tags.map((t) => t.name));
+        }).catch(() => {});
+    }, []);
+
     const handleClassify = useCallback(async () => {
         if (!vaultPath || classifyStatus === 'working') return;
         setClassifyStatus('working');
@@ -144,6 +152,12 @@ export default function FrontmatterPanel({
 
     return (
         <div className="w-80 shrink-0 border-l border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 flex flex-col overflow-hidden">
+            {/* Global tags datalist for autocomplete */}
+            <datalist id="global-tags-list">
+                {globalTagNames.map((t) => (
+                    <option key={t} value={t} />
+                ))}
+            </datalist>
             {/* Header */}
             <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 dark:border-gray-700">
                 <span className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -314,6 +328,7 @@ export default function FrontmatterPanel({
                             {!isReadOnly && (
                                 <input
                                     type="text"
+                                    list="global-tags-list"
                                     onKeyDown={(e) => handleAddTag(e, 'tags')}
                                     placeholder="+ tag"
                                     className={inputClass}
@@ -453,6 +468,7 @@ export default function FrontmatterPanel({
                             {!isReadOnly && (
                                 <input
                                     type="text"
+                                    list="global-tags-list"
                                     onKeyDown={handleAddTheme}
                                     placeholder="+ tag"
                                     className={inputClass}
