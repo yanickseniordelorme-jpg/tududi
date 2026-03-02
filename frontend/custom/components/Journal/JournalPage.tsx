@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
-import { XMarkIcon } from '@heroicons/react/24/outline';
+import { XMarkIcon, ClipboardDocumentIcon, ClipboardDocumentCheckIcon } from '@heroicons/react/24/outline';
 import '@blocknote/mantine/style.css';
 import '../../styles/vault-editor.css';
 import JournalStats from './JournalStats';
@@ -336,6 +336,7 @@ export default function JournalPage() {
 
     const hasEditor = selected !== null || isNew;
     const [isMetaCollapsed, setIsMetaCollapsed] = useState(false);
+    const [pathCopied, setPathCopied] = useState(false);
 
     // Shared CSS classes matching Vault FrontmatterPanel
     const inputClass = 'w-full rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 px-2.5 py-1.5 text-sm text-gray-900 dark:text-gray-100 focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors';
@@ -372,14 +373,59 @@ export default function JournalPage() {
                     </button>
                 )}
 
-                <div className="flex-1 flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 truncate min-w-0">
+                <div className="flex-1 flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 truncate min-w-0">
                     <span className="font-semibold text-gray-700 dark:text-gray-300 shrink-0">Journal</span>
                     {hasEditor && (
                         <>
                             <span className="text-gray-300 dark:text-gray-600 shrink-0">/</span>
-                            <span className="text-gray-700 dark:text-gray-200 font-medium truncate">
-                                {isNew ? 'Nouvelle entrée' : formatDate(date)}
-                            </span>
+                            {!isNew && selected?.source_vault_path ? (
+                                <>
+                                    {selected.source_vault_path.split('/').map((segment, i, arr) => {
+                                        const isLast = i === arr.length - 1;
+                                        return (
+                                            <span key={i} className="flex items-center gap-1 min-w-0">
+                                                {i > 0 && <span className="text-gray-300 dark:text-gray-600 shrink-0">/</span>}
+                                                {isLast ? (
+                                                    <span className="text-gray-700 dark:text-gray-200 font-medium truncate">{segment}</span>
+                                                ) : (
+                                                    <span className="shrink-0">{segment}</span>
+                                                )}
+                                            </span>
+                                        );
+                                    })}
+                                    <button
+                                        onClick={() => {
+                                            try {
+                                                const fullPath = `/vaults/vault-perso/${selected.source_vault_path}`;
+                                                const ta = document.createElement('textarea');
+                                                ta.value = fullPath;
+                                                ta.style.position = 'fixed';
+                                                ta.style.opacity = '0';
+                                                document.body.appendChild(ta);
+                                                ta.select();
+                                                document.execCommand('copy');
+                                                document.body.removeChild(ta);
+                                                setPathCopied(true);
+                                                setTimeout(() => setPathCopied(false), 2000);
+                                            } catch {
+                                                // ignore
+                                            }
+                                        }}
+                                        className="ml-1 p-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors shrink-0"
+                                        title="Copier le chemin"
+                                    >
+                                        {pathCopied ? (
+                                            <ClipboardDocumentCheckIcon className="h-3.5 w-3.5 text-green-500" />
+                                        ) : (
+                                            <ClipboardDocumentIcon className="h-3.5 w-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" />
+                                        )}
+                                    </button>
+                                </>
+                            ) : (
+                                <span className="text-gray-700 dark:text-gray-200 font-medium truncate">
+                                    {isNew ? 'Nouvelle entrée' : formatDate(date)}
+                                </span>
+                            )}
                         </>
                     )}
                 </div>
