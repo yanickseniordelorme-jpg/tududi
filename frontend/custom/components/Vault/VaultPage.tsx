@@ -19,11 +19,11 @@ import {
     renameItem,
 } from '../../utils/vaultService';
 
+type VaultName = 'contenu' | 'perso';
 type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error';
 
 function isDarkModeEnabled(): boolean {
     try {
-        // Core app uses 'darkMode' key; some pages use 'isDarkMode' — check both
         return (
             localStorage.getItem('darkMode') === 'true' ||
             JSON.parse(localStorage.getItem('isDarkMode') || 'false') ||
@@ -51,8 +51,14 @@ function slugify(name: string): string {
 export default function VaultPage() {
     const { showSuccessToast, showErrorToast } = useToast();
 
-    const [tree, setTree] = useState<VaultTreeNode[]>([]);
+    // Trees pour les deux vaults
+    const [treeContenu, setTreeContenu] = useState<VaultTreeNode[]>([]);
+    const [treePerso, setTreePerso] = useState<VaultTreeNode[]>([]);
+
+    // Sélection : vault + chemin
+    const [selectedVault, setSelectedVault] = useState<VaultName | null>(null);
     const [selectedPath, setSelectedPath] = useState<string | null>(null);
+
     const [fileContent, setFileContent] = useState<VaultFileContent | null>(null);
     const editorContentRef = useRef('');
     const [initialContent, setInitialContent] = useState('');
@@ -65,65 +71,82 @@ export default function VaultPage() {
     const isDarkMode = isDarkModeEnabled();
     const { config: typoConfig, update: typoUpdate, reset: typoReset } = useTypography();
 
-    // Track last saved state to detect conflict
     const lastModifiedRef = useRef<string | undefined>(undefined);
 
-    // Load tree on mount
+    // Load both trees on mount
     useEffect(() => {
-        loadTree();
+        loadTrees();
     }, []);
 
-    async function loadTree() {
+    async function loadTrees() {
         setIsTreeLoading(true);
         try {
-            const data = await fetchTree();
-            setTree(data);
-            // === AVANCER SIMPLEMENT === Auto-open file from ?path= query param or create from ?new=true
+            const [dataContenu, dataPerso] = await Promise.all([
+                fetchTree('contenu'),
+                fetchTree('perso'),
+            ]);
+            setTreeContenu(dataContenu);
+            setTreePerso(dataPerso);
+
+            // Restore last file from localStorage ou query param
             const params = new URLSearchParams(window.location.search);
             const newParam = params.get('new');
             if (newParam === 'true') {
-                // Clear the ?new=true from URL
                 window.history.replaceState({}, '', window.location.pathname);
-                // Trigger new file creation at root after a tick
                 setTimeout(() => {
                     const name = prompt('Nom du fichier (sans .md) :');
                     if (name) {
                         const slug = name.toLowerCase().replace(/[^a-z0-9àâäéèêëïîôùûüÿçœæ]+/g, '-').replace(/^-|-$/g, '');
                         const relativePath = `${slug}.md`;
-                        createFile(relativePath, '', { title: name }).then(() => {
-                            loadTree();
-                            handleSelectFile(relativePath);
+                        createFile(relativePath, '', { title: name }, 'contenu').then(() => {
+                            loadTrees();
+                            handleSelectFile(relativePath, 'contenu');
                         });
                     }
                 }, 100);
+                return;
             }
-            const pathParam = params.get('path');
-            if (pathParam) {
+
+            const lastVault = (localStorage.getItem('vault-last-vault') as VaultName | null) || 'contenu';
+            const pathParam = params.get('path') || localStorage.getItem('vault-last-path');
+            if (pathParam && lastVault) {
+                setSelectedVault(lastVault);
                 setSelectedPath(pathParam);
                 setIsFileLoading(true);
-                const fileData = await fetchFile(pathParam);
-                setFileContent(fileData);
-                editorContentRef.current = fileData.content;
-                setInitialContent(fileData.content);
-                setCurrentFrontmatter(fileData.frontmatter);
-                lastModifiedRef.current = fileData.lastModified;
-                setSaveStatus('saved');
-                setIsFileLoading(false);
+                try {
+                    const fileData = await fetchFile(pathParam, lastVault);
+                    setFileContent(fileData);
+                    editorContentRef.current = fileData.content;
+                    setInitialContent(fileData.content);
+                    setCurrentFrontmatter(fileData.frontmatter);
+                    lastModifiedRef.current = fileData.lastModified;
+                    setSaveStatus('saved');
+                } catch {
+                    localStorage.removeItem('vault-last-path');
+                    localStorage.removeItem('vault-last-vault');
+                    setSelectedPath(null);
+                    setSelectedVault(null);
+                } finally {
+                    setIsFileLoading(false);
+                }
             }
         } catch {
-            showErrorToast('Erreur de chargement du vault');
+            showErrorToast('Erreur de chargement des vaults');
         } finally {
             setIsTreeLoading(false);
         }
     }
 
     // Select a file
-    const handleSelectFile = useCallback(async (path: string) => {
-        setSelectedPath(path);
+    const handleSelectFile = useCallback(async (filePath: string, vault: VaultName) => {
+        setSelectedPath(filePath);
+        setSelectedVault(vault);
+        localStorage.setItem('vault-last-path', filePath);
+        localStorage.setItem('vault-last-vault', vault);
         setIsFileLoading(true);
         setIsMobileTreeOpen(false);
         try {
-            const data = await fetchFile(path);
+            const data = await fetchFile(filePath, vault);
             setFileContent(data);
             editorContentRef.current = data.content;
             setInitialContent(data.content);
@@ -139,10 +162,10 @@ export default function VaultPage() {
 
     // Auto-save with debounce (3s)
     const doSave = useDebouncedCallback(
-        async (path: string, content: string, frontmatter: VaultFrontmatter) => {
+        async (filePath: string, vault: VaultName, content: string, frontmatter: VaultFrontmatter) => {
             setSaveStatus('saving');
             try {
-                const res = await updateFile(path, content, frontmatter, lastModifiedRef.current);
+                const res = await updateFile(filePath, content, frontmatter, lastModifiedRef.current, vault);
                 if (res.conflict) {
                     setSaveStatus('conflict');
                     showErrorToast('Ce fichier a été modifié ailleurs. Rechargez ou forcez la sauvegarde.');
@@ -161,76 +184,77 @@ export default function VaultPage() {
     const handleEditorChange = useCallback((content: string) => {
         editorContentRef.current = content;
         setSaveStatus('unsaved');
-        if (selectedPath) {
-            doSave(selectedPath, content, currentFrontmatter);
+        if (selectedPath && selectedVault) {
+            doSave(selectedPath, selectedVault, content, currentFrontmatter);
         }
-    }, [selectedPath, currentFrontmatter, doSave]);
+    }, [selectedPath, selectedVault, currentFrontmatter, doSave]);
 
     const handleFrontmatterChange = useCallback((fm: VaultFrontmatter) => {
         setCurrentFrontmatter(fm);
         setSaveStatus('unsaved');
-        if (selectedPath) {
-            doSave(selectedPath, editorContentRef.current, fm);
+        if (selectedPath && selectedVault) {
+            doSave(selectedPath, selectedVault, editorContentRef.current, fm);
         }
-    }, [selectedPath, doSave]);
+    }, [selectedPath, selectedVault, doSave]);
 
     // Force save (conflict override)
     const handleForceSave = useCallback(async () => {
-        if (!selectedPath) return;
+        if (!selectedPath || !selectedVault) return;
         setSaveStatus('saving');
         try {
-            const res = await updateFile(selectedPath, editorContentRef.current, currentFrontmatter);
+            const res = await updateFile(selectedPath, editorContentRef.current, currentFrontmatter, undefined, selectedVault);
             lastModifiedRef.current = res.lastModified;
             setSaveStatus('saved');
         } catch {
             setSaveStatus('error');
         }
-    }, [selectedPath, currentFrontmatter]);
+    }, [selectedPath, selectedVault, currentFrontmatter]);
 
-    // Reload from disk (conflict resolution)
+    // Reload from disk
     const handleReload = useCallback(async () => {
-        if (!selectedPath) return;
-        await handleSelectFile(selectedPath);
-    }, [selectedPath, handleSelectFile]);
+        if (!selectedPath || !selectedVault) return;
+        await handleSelectFile(selectedPath, selectedVault);
+    }, [selectedPath, selectedVault, handleSelectFile]);
 
     // Create file
-    const handleCreateFile = useCallback(async (folderPath: string) => {
+    const handleCreateFile = useCallback(async (folderPath: string, vault: VaultName) => {
         const name = prompt('Nom du fichier (sans .md) :');
         if (!name) return;
         const slug = slugify(name);
         const relativePath = folderPath ? `${folderPath}/${slug}.md` : `${slug}.md`;
         try {
-            await createFile(relativePath, '', { title: name });
-            await loadTree();
-            handleSelectFile(relativePath);
+            await createFile(relativePath, '', { title: name }, vault);
+            await loadTrees();
+            handleSelectFile(relativePath, vault);
         } catch {
             showErrorToast('Erreur lors de la création du fichier');
         }
     }, [showErrorToast, handleSelectFile]);
 
     // Create folder
-    const handleCreateFolder = useCallback(async (parentPath: string) => {
+    const handleCreateFolder = useCallback(async (parentPath: string, vault: VaultName) => {
         const name = prompt('Nom du dossier :');
         if (!name) return;
         const slug = slugify(name);
         const relativePath = parentPath ? `${parentPath}/${slug}` : slug;
         try {
-            await createFolder(relativePath);
-            await loadTree();
+            await createFolder(relativePath, vault);
+            await loadTrees();
         } catch {
             showErrorToast('Erreur lors de la création du dossier');
         }
     }, [showErrorToast]);
 
     // Delete
-    const handleDelete = useCallback(async (path: string) => {
-        const name = path.split('/').pop();
+    const handleDelete = useCallback(async (filePath: string, vault: VaultName) => {
+        const name = filePath.split('/').pop();
         if (!confirm(`Supprimer "${name}" ?`)) return;
         try {
-            await deleteFile(path);
-            await loadTree();
-            if (selectedPath === path) {
+            await deleteFile(filePath, vault);
+            await loadTrees();
+            if (selectedPath === filePath && selectedVault === vault) {
                 setSelectedPath(null);
+                setSelectedVault(null);
                 setFileContent(null);
                 editorContentRef.current = '';
             }
@@ -238,20 +262,25 @@ export default function VaultPage() {
         } catch {
             showErrorToast('Erreur lors de la suppression');
         }
-    }, [selectedPath, showSuccessToast, showErrorToast]);
+    }, [selectedPath, selectedVault, showSuccessToast, showErrorToast]);
 
     // Rename
-    const handleRename = useCallback(async (oldPath: string, newPath: string) => {
+    const handleRename = useCallback(async (oldPath: string, newPath: string, vault: VaultName) => {
         try {
-            await renameItem(oldPath, newPath);
-            await loadTree();
-            if (selectedPath === oldPath) {
+            await renameItem(oldPath, newPath, vault);
+            await loadTrees();
+            if (selectedPath === oldPath && selectedVault === vault) {
                 setSelectedPath(newPath);
             }
         } catch {
             showErrorToast('Erreur lors du renommage');
         }
-    }, [selectedPath, showErrorToast]);
+    }, [selectedPath, selectedVault, showErrorToast]);
+
+    // Breadcrumb label
+    function getBreadcrumbVaultLabel(vault: VaultName): string {
+        return vault === 'perso' ? 'Perso' : 'Contenu';
+    }
 
     // Save status badge
     function SaveBadge() {
@@ -302,12 +331,18 @@ export default function VaultPage() {
                 </button>
 
                 <div className="flex-1 flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 truncate min-w-0">
-                    {selectedPath ? (
+                    {selectedPath && selectedVault ? (
                         <>
                             <button
-                                onClick={() => { setSelectedPath(null); window.history.replaceState({}, '', '/custom/vault'); }}
+                                onClick={() => {
+                                    setSelectedPath(null);
+                                    setSelectedVault(null);
+                                    window.history.replaceState({}, '', '/custom/vault');
+                                }}
                                 className="hover:text-gray-900 dark:hover:text-white transition-colors shrink-0"
                             >Vault</button>
+                            <span className="text-gray-300 dark:text-gray-600 shrink-0">/</span>
+                            <span className="shrink-0">{getBreadcrumbVaultLabel(selectedVault)}</span>
                             {selectedPath.split('/').map((segment, i, arr) => {
                                 const isLast = i === arr.length - 1;
                                 return (
@@ -333,12 +368,17 @@ export default function VaultPage() {
             {/* Body */}
             <div className="flex-1 flex overflow-hidden relative">
                 {/* Sidebar — desktop */}
-                <div className="hidden lg:flex flex-col w-64 border-r border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 overflow-hidden shrink-0">
-                    <VaultSearch onSelectResult={handleSelectFile} />
+                <div className="hidden lg:flex flex-col w-80 border-r border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 overflow-hidden shrink-0">
+                    <VaultSearch onSelectResult={(path) => {
+                        // Search searches vault contenu by default
+                        handleSelectFile(path, selectedVault || 'contenu');
+                    }} />
                     <div className="flex-1 overflow-hidden">
                         <VaultSidebar
-                            tree={tree}
+                            treeContenu={treeContenu}
+                            treePerso={treePerso}
                             selectedPath={selectedPath}
+                            selectedVault={selectedVault}
                             onSelectFile={handleSelectFile}
                             onCreateFile={handleCreateFile}
                             onCreateFolder={handleCreateFolder}
@@ -356,14 +396,19 @@ export default function VaultPage() {
                         onClick={() => setIsMobileTreeOpen(false)}
                     >
                         <div
-                            className="w-80 h-full bg-white dark:bg-gray-900 flex flex-col shadow-xl"
+                            className="w-80 h-full bg-white dark:bg-gray-900/95 flex flex-col shadow-xl"
                             onClick={(e) => e.stopPropagation()}
                         >
-                            <VaultSearch onSelectResult={handleSelectFile} />
+                            <VaultSearch onSelectResult={(path) => {
+                                handleSelectFile(path, selectedVault || 'contenu');
+                                setIsMobileTreeOpen(false);
+                            }} />
                             <div className="flex-1 overflow-hidden">
                                 <VaultSidebar
-                                    tree={tree}
+                                    treeContenu={treeContenu}
+                                    treePerso={treePerso}
                                     selectedPath={selectedPath}
+                                    selectedVault={selectedVault}
                                     onSelectFile={handleSelectFile}
                                     onCreateFile={handleCreateFile}
                                     onCreateFolder={handleCreateFolder}
@@ -378,7 +423,7 @@ export default function VaultPage() {
 
                 {/* Editor + Frontmatter */}
                 <div className="flex-1 flex flex-row overflow-hidden bg-white dark:bg-gray-950 relative">
-                    {selectedPath ? (
+                    {selectedPath && selectedVault ? (
                         <>
                             <div className="flex-1 overflow-y-auto min-h-0">
                                 <VaultEditor
@@ -394,12 +439,17 @@ export default function VaultPage() {
                                 isCollapsed={isFrontmatterCollapsed}
                                 onToggleCollapse={() => setIsFrontmatterCollapsed((v) => !v)}
                                 vaultPath={selectedPath || undefined}
+                                selectedVault={selectedVault}
                                 typoConfig={typoConfig}
                                 onTypoUpdate={typoUpdate}
                                 onTypoReset={typoReset}
                                 onClassified={async (newPath) => {
-                                    const data = await fetchTree();
-                                    setTree(data);
+                                    const [dataContenu, dataPerso] = await Promise.all([
+                                        fetchTree('contenu'),
+                                        fetchTree('perso'),
+                                    ]);
+                                    setTreeContenu(dataContenu);
+                                    setTreePerso(dataPerso);
                                     setSelectedPath(newPath);
                                     window.history.replaceState({}, '', '/custom/vault?path=' + encodeURIComponent(newPath));
                                     showSuccessToast('Fichier classé par Arnold ✨');

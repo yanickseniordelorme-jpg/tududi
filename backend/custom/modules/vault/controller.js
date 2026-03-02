@@ -12,65 +12,75 @@ function handleError(res, err) {
     return res.status(500).json({ error: 'Erreur interne' });
 }
 
+// Extraire le vaultName depuis req (query ou body), défaut 'contenu'
+function getVaultName(req) {
+    var v = (req.query && req.query.vault) || (req.body && req.body.vault) || 'contenu';
+    return v;
+}
 
 // POST /vault/classify — Arnold classification via Gemini
 async function classifyVault(req, res) {
     try {
         var filePath = req.body.path;
+        var vaultName = getVaultName(req);
         if (!filePath) {
             return res.status(400).json({ error: 'Paramètre "path" requis' });
         }
 
-        var classification = await service.classifyFile(filePath);
-        var result = await service.applyClassification(filePath, classification);
+        var classification = await service.classifyFile(filePath, vaultName);
+        var result = await service.applyClassification(filePath, classification, vaultName);
         res.json(result);
     } catch (err) {
         handleError(res, err);
     }
 }
 
-// GET /vault/file/raw?path=... — serve raw file (images, etc.)
+// GET /vault/file/raw?path=...&vault=... — serve raw file (images, etc.)
 function getRawFile(req, res) {
     try {
         var filePath = req.query.path;
+        var vaultName = getVaultName(req);
         if (!filePath) {
             return res.status(400).json({ error: 'Paramètre "path" requis' });
         }
-        var fullPath = service.resolveFilePath(filePath);
+        var fullPath = service.resolveFilePath(filePath, vaultName);
         res.sendFile(fullPath);
     } catch (err) {
         handleError(res, err);
     }
 }
 
-// GET /vault/tree
+// GET /vault/tree?vault=contenu|perso
 function getTree(req, res) {
     try {
-        var tree = service.getTree();
+        var vaultName = getVaultName(req);
+        var tree = service.getTree('', 0, 10, vaultName);
         res.json(tree);
     } catch (err) {
         handleError(res, err);
     }
 }
 
-// GET /vault/file?path=...
+// GET /vault/file?path=...&vault=...
 function getFile(req, res) {
     try {
         var filePath = req.query.path;
+        var vaultName = getVaultName(req);
         if (!filePath) {
             return res.status(400).json({ error: 'Paramètre "path" requis' });
         }
-        var file = service.readFile(filePath);
+        var file = service.readFile(filePath, vaultName);
         res.json(file);
     } catch (err) {
         handleError(res, err);
     }
 }
 
-// PUT /vault/file?path=...
+// PUT /vault/file?path=...&vault=...
 function updateFile(req, res) {
     try {
         var filePath = req.query.path;
+        var vaultName = getVaultName(req);
         if (!filePath) {
             return res.status(400).json({ error: 'Paramètre "path" requis' });
         }
@@ -79,7 +89,8 @@ function updateFile(req, res) {
             filePath,
             body.content,
             body.frontmatter || {},
-            body.lastModified
+            body.lastModified,
+            vaultName
         );
         if (result.conflict) {
             return res.status(409).json({ conflict: true, lastModified: result.lastModified });
@@ -94,24 +105,26 @@ function updateFile(req, res) {
 function createFile(req, res) {
     try {
         var body = req.body || {};
+        var vaultName = getVaultName(req);
         if (!body.path) {
             return res.status(400).json({ error: 'Paramètre "path" requis' });
         }
-        var file = service.createFile(body.path, body.content, body.frontmatter);
+        var file = service.createFile(body.path, body.content, body.frontmatter, vaultName);
         res.status(201).json(file);
     } catch (err) {
         handleError(res, err);
     }
 }
 
-// DELETE /vault/file?path=...
+// DELETE /vault/file?path=...&vault=...
 function deleteFile(req, res) {
     try {
         var filePath = req.query.path;
+        var vaultName = getVaultName(req);
         if (!filePath) {
             return res.status(400).json({ error: 'Paramètre "path" requis' });
         }
-        var result = service.deleteFile(filePath);
+        var result = service.deleteFile(filePath, vaultName);
         res.json(result);
     } catch (err) {
         handleError(res, err);
@@ -122,10 +135,11 @@ function deleteFile(req, res) {
 function createFolder(req, res) {
     try {
         var body = req.body || {};
+        var vaultName = getVaultName(req);
         if (!body.path) {
             return res.status(400).json({ error: 'Paramètre "path" requis' });
         }
-        var result = service.createFolder(body.path);
+        var result = service.createFolder(body.path, vaultName);
         res.status(201).json(result);
     } catch (err) {
         handleError(res, err);
@@ -136,24 +150,26 @@ function createFolder(req, res) {
 function renameItem(req, res) {
     try {
         var body = req.body || {};
+        var vaultName = getVaultName(req);
         if (!body.oldPath || !body.newPath) {
             return res.status(400).json({ error: 'Paramètres "oldPath" et "newPath" requis' });
         }
-        var result = service.renameItem(body.oldPath, body.newPath);
+        var result = service.renameItem(body.oldPath, body.newPath, vaultName);
         res.json(result);
     } catch (err) {
         handleError(res, err);
     }
 }
 
-// GET /vault/search?q=...
+// GET /vault/search?q=...&vault=...
 function searchContent(req, res) {
     try {
         var query = req.query.q;
+        var vaultName = getVaultName(req);
         if (!query) {
             return res.status(400).json({ error: 'Paramètre "q" requis' });
         }
-        var results = service.searchContent(query);
+        var results = service.searchContent(query, 50, vaultName);
         res.json(results);
     } catch (err) {
         handleError(res, err);

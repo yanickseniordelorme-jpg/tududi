@@ -1,80 +1,112 @@
-// === AVANCER SIMPLEMENT — Journal Service ===
+// === AVANCER SIMPLEMENT — Journal Service (filesystem via vault-perso) ===
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { nanoid } = require('nanoid');
-const { Op, QueryTypes } = require('sequelize');
 
-// Lazy-load JournalEntry pour éviter les dépendances circulaires
-let _model = null;
-function getModel() {
-    if (!_model) {
-        _model = require('../../models/JournalEntry');
+// Utilise le vault service pour toutes les opérations filesystem
+const vaultService = require('../vault/service');
+
+const JOURNAL_VAULT = 'perso';
+const JOURNAL_BASE_DIR = 'journal';
+
+// --- Helpers ---
+
+/**
+ * Construire le chemin relatif d'un fichier journal
+ * Structure : journal/YYYY/MM/YYYY-MM-DD-{entry_type}-{uid}.md
+ */
+function buildFilePath(date, entry_type, uid) {
+    var parts = date.split('-'); // ['YYYY', 'MM', 'DD']
+    var year = parts[0];
+    var month = parts[1];
+    var fileName = date + '-' + entry_type + '-' + uid + '.md';
+    return path.join(JOURNAL_BASE_DIR, year, month, fileName);
+}
+
+/**
+ * Scanner récursivement le dossier journal et retourner les données parsées
+ */
+function scanJournalFiles(filters) {
+    filters = filters || {};
+    var results = [];
+
+    var files;
+    try {
+        files = vaultService.collectMarkdownFiles(JOURNAL_BASE_DIR, [], JOURNAL_VAULT);
+    } catch (e) {
+        // Journal directory doesn't exist yet — return empty
+        return results;
     }
-    return _model;
-}
 
-// Accès à sequelize et modèles upstream
-function getDb() {
-    return require('../../../models');
-}
-
-// --- Helpers tags ---
-
-async function getOrCreateTag(db, name, userId) {
-    const trimmed = name.trim().toLowerCase();
-    if (!trimmed) return null;
-
-    var [tag] = await db.Tag.findOrCreate({
-        where: { name: trimmed, user_id: userId },
-        defaults: { name: trimmed, user_id: userId },
-    });
-    return tag;
-}
-
-async function getEntryTags(db, entryId) {
-    var rows = await db.sequelize.query(
-        'SELECT t.name FROM tags t INNER JOIN as_journal_entry_tags jt ON jt.tag_id = t.id WHERE jt.journal_entry_id = :entryId',
-        { replacements: { entryId }, type: QueryTypes.SELECT }
-    );
-    return rows.map(function(r) { return r.name; });
-}
-
-async function setEntryTags(db, entryId, tagNames, userId) {
-    // Supprimer les anciens liens
-    await db.sequelize.query(
-        'DELETE FROM as_journal_entry_tags WHERE journal_entry_id = :entryId',
-        { replacements: { entryId }, type: QueryTypes.DELETE }
-    );
-
-    if (!tagNames || tagNames.length === 0) return;
-
-    for (var i = 0; i < tagNames.length; i++) {
-        var tag = await getOrCreateTag(db, tagNames[i], userId);
-        if (!tag) continue;
+    for (var i = 0; i < files.length; i++) {
+        var filePath = files[i];
+        var raw;
         try {
-            await db.sequelize.query(
-                'INSERT INTO as_journal_entry_tags (journal_entry_id, tag_id) VALUES (:entryId, :tagId)',
-                { replacements: { entryId, tagId: tag.id }, type: QueryTypes.INSERT }
-            );
+            var vaultRoot = vaultService.getVaultRoot(JOURNAL_VAULT);
+            var resolved = path.join(vaultRoot, filePath);
+            raw = fs.readFileSync(resolved, 'utf8');
         } catch (e) {
-            // Ignorer les doublons
+            continue;
         }
+
+        var parsed = vaultService.parseFrontmatter(raw);
+        var fm = parsed.frontmatter || {};
+
+        // Filtre par date
+        if (filters.date_from && fm.date && fm.date < filters.date_from) continue;
+        if (filters.date_to && fm.date && fm.date > filters.date_to) continue;
+
+        // Filtre par entry_type
+        if (filters.entry_type && fm.entry_type !== filters.entry_type) continue;
+
+        // Filtre par area_uid
+        if (filters.area_uid && fm.area_uid !== filters.area_uid) continue;
+
+        // Filtre texte (recherche dans contenu)
+        if (filters.q) {
+            var q = filters.q.toLowerCase();
+            if (!parsed.content.toLowerCase().includes(q)) continue;
+        }
+
+        results.push({
+            _filePath: filePath,
+            _content: parsed.content,
+            frontmatter: fm,
+        });
     }
+
+    // Tri par date DESC, puis par uid (pour stabilité)
+    results.sort(function(a, b) {
+        var dateA = a.frontmatter.date || '';
+        var dateB = b.frontmatter.date || '';
+        if (dateB !== dateA) return dateB.localeCompare(dateA);
+        var uidA = a.frontmatter.uid || '';
+        var uidB = b.frontmatter.uid || '';
+        return uidB.localeCompare(uidA);
+    });
+
+    return results;
 }
 
-function formatEntry(entry, tags) {
+/**
+ * Convertir un enregistrement scanné en format API
+ */
+function formatEntry(record) {
+    var fm = record.frontmatter || {};
     return {
-        uid: entry.uid,
-        date: entry.date,
-        content: entry.content,
-        mood: entry.mood,
-        energy: entry.energy,
-        entry_type: entry.entry_type,
-        area_id: entry.area_id,
-        source_vault_path: entry.source_vault_path,
-        tags: tags || [],
-        created_at: entry.created_at,
-        updated_at: entry.updated_at,
+        uid: fm.uid || '',
+        date: fm.date || '',
+        content: record._content || '',
+        mood: fm.mood !== undefined ? fm.mood : null,
+        energy: fm.energy !== undefined ? fm.energy : null,
+        entry_type: fm.entry_type || 'dump',
+        area_uid: fm.area_uid || null,
+        source_vault_path: record._filePath || null,
+        tags: Array.isArray(fm.tags) ? fm.tags : [],
+        created_at: fm.created || fm.date || '',
+        updated_at: fm.modified || fm.date || '',
     };
 }
 
@@ -82,207 +114,166 @@ function formatEntry(entry, tags) {
 
 async function getAll(userId, filters) {
     filters = filters || {};
-    var JournalEntry = getModel();
-    var db = getDb();
-
-    var where = { user_id: userId };
-
-    if (filters.date_from) {
-        where.date = where.date || {};
-        where.date[Op.gte] = filters.date_from;
-    }
-    if (filters.date_to) {
-        where.date = where.date || {};
-        where.date[Op.lte] = filters.date_to;
-    }
-    if (filters.area_id) {
-        where.area_id = filters.area_id;
-    }
-    if (filters.entry_type) {
-        where.entry_type = filters.entry_type;
-    }
-    if (filters.q) {
-        where.content = { [Op.like]: '%' + filters.q + '%' };
-    }
-
     var limit = parseInt(filters.limit) || 50;
     var offset = parseInt(filters.offset) || 0;
 
-    var entries = await JournalEntry.findAll({
-        where: where,
-        order: [['date', 'DESC'], ['created_at', 'DESC']],
-        limit: limit,
-        offset: offset,
-    });
+    var all = scanJournalFiles(filters);
+    var total = all.length;
 
-    var total = await JournalEntry.count({ where: where });
+    var paged = all.slice(offset, offset + limit);
+    var entries = paged.map(formatEntry);
 
-    var result = [];
-    for (var i = 0; i < entries.length; i++) {
-        var tags = await getEntryTags(db, entries[i].id);
-        result.push(formatEntry(entries[i], tags));
-    }
-
-    return { entries: result, total: total, limit: limit, offset: offset };
+    return { entries: entries, total: total, limit: limit, offset: offset };
 }
 
 async function getByUid(userId, uid) {
-    var JournalEntry = getModel();
-    var db = getDb();
+    var all = scanJournalFiles();
 
-    var entry = await JournalEntry.findOne({ where: { uid: uid, user_id: userId } });
-    if (!entry) throw { code: 404, message: 'Entrée introuvable' };
+    for (var i = 0; i < all.length; i++) {
+        if (all[i].frontmatter.uid === uid) {
+            return formatEntry(all[i]);
+        }
+    }
 
-    var tags = await getEntryTags(db, entry.id);
-    return formatEntry(entry, tags);
+    throw { code: 404, message: 'Entrée introuvable' };
 }
 
 async function create(userId, data) {
-    var JournalEntry = getModel();
-    var db = getDb();
-
     if (!data.content || !data.content.trim()) {
         throw { code: 400, message: 'Le contenu est requis' };
     }
 
     var today = new Date().toISOString().split('T')[0];
+    var uid = nanoid(16);
+    var date = data.date || today;
+    var entry_type = data.entry_type || 'dump';
 
-    var entry = await JournalEntry.create({
-        uid: nanoid(16),
-        user_id: userId,
-        date: data.date || today,
-        content: data.content,
-        mood: data.mood !== undefined ? data.mood : null,
-        energy: data.energy !== undefined ? data.energy : null,
-        entry_type: data.entry_type || 'dump',
-        area_id: data.area_id || null,
-        source_vault_path: data.source_vault_path || null,
-    });
+    var filePath = buildFilePath(date, entry_type, uid);
 
-    // Tags
-    if (data.tags && data.tags.length > 0) {
-        await setEntryTags(db, entry.id, data.tags, userId);
-    }
+    var frontmatter = {
+        type: 'journal',
+        entry_type: entry_type,
+        date: date,
+        uid: uid,
+        created: today,
+        modified: today,
+    };
 
-    // VaultLink si source_vault_path fourni
-    if (data.source_vault_path) {
-        try {
-            var VaultLink = require('../../models/VaultLink');
-            await VaultLink.create({
-                uid: nanoid(16),
-                vault_path: data.source_vault_path,
-                entity_type: 'note',
-                entity_uid: entry.uid,
-                label: 'Journal',
-                user_id: userId,
-            });
-        } catch (e) {
-            // Non-bloquant
-            console.warn('[AS] Journal: échec création VaultLink', e.message);
-        }
-    }
+    if (data.mood !== undefined && data.mood !== null) frontmatter.mood = data.mood;
+    if (data.energy !== undefined && data.energy !== null) frontmatter.energy = data.energy;
+    if (data.area_uid) frontmatter.area_uid = data.area_uid;
+    if (data.tags && data.tags.length > 0) frontmatter.tags = data.tags;
 
-    var tags = await getEntryTags(db, entry.id);
-    return formatEntry(entry, tags);
+    // createFile gère la création du dossier parent si nécessaire
+    vaultService.createFile(filePath, data.content, frontmatter, JOURNAL_VAULT);
+
+    var created = await getByUid(userId, uid);
+    return created;
 }
 
 async function update(userId, uid, data) {
-    var JournalEntry = getModel();
-    var db = getDb();
+    var all = scanJournalFiles();
 
-    var entry = await JournalEntry.findOne({ where: { uid: uid, user_id: userId } });
-    if (!entry) throw { code: 404, message: 'Entrée introuvable' };
-
-    var updates = {};
-    if (data.content !== undefined) updates.content = data.content;
-    if (data.date !== undefined) updates.date = data.date;
-    if (data.mood !== undefined) updates.mood = data.mood;
-    if (data.energy !== undefined) updates.energy = data.energy;
-    if (data.entry_type !== undefined) updates.entry_type = data.entry_type;
-    if (data.area_id !== undefined) updates.area_id = data.area_id;
-
-    await entry.update(updates);
-
-    if (data.tags !== undefined) {
-        await setEntryTags(db, entry.id, data.tags, userId);
+    var record = null;
+    for (var i = 0; i < all.length; i++) {
+        if (all[i].frontmatter.uid === uid) {
+            record = all[i];
+            break;
+        }
     }
 
-    var tags = await getEntryTags(db, entry.id);
-    return formatEntry(entry, tags);
+    if (!record) throw { code: 404, message: 'Entrée introuvable' };
+
+    var fm = Object.assign({}, record.frontmatter);
+    var content = record._content;
+
+    if (data.content !== undefined) content = data.content;
+    if (data.date !== undefined) fm.date = data.date;
+    if (data.mood !== undefined) fm.mood = data.mood;
+    if (data.energy !== undefined) fm.energy = data.energy;
+    if (data.entry_type !== undefined) fm.entry_type = data.entry_type;
+    if (data.area_uid !== undefined) fm.area_uid = data.area_uid;
+    if (data.tags !== undefined) fm.tags = data.tags;
+    fm.modified = new Date().toISOString().split('T')[0];
+
+    // writeFile met à jour le fichier existant
+    vaultService.writeFile(record._filePath, content, fm, undefined, JOURNAL_VAULT);
+
+    return await getByUid(userId, uid);
 }
 
 async function remove(userId, uid) {
-    var JournalEntry = getModel();
+    var all = scanJournalFiles();
 
-    var deleted = await JournalEntry.destroy({ where: { uid: uid, user_id: userId } });
-    if (deleted === 0) throw { code: 404, message: 'Entrée introuvable' };
+    var record = null;
+    for (var i = 0; i < all.length; i++) {
+        if (all[i].frontmatter.uid === uid) {
+            record = all[i];
+            break;
+        }
+    }
 
+    if (!record) throw { code: 404, message: 'Entrée introuvable' };
+
+    vaultService.deleteFile(record._filePath, JOURNAL_VAULT);
     return { success: true };
 }
 
 async function getStats(userId, filters) {
     filters = filters || {};
-    var db = getDb();
 
-    var dateWhere = '';
-    var replacements = { userId: userId };
+    var all = scanJournalFiles({
+        date_from: filters.date_from,
+        date_to: filters.date_to,
+    });
 
-    if (filters.date_from) {
-        dateWhere += ' AND date >= :dateFrom';
-        replacements.dateFrom = filters.date_from;
-    }
-    if (filters.date_to) {
-        dateWhere += ' AND date <= :dateTo';
-        replacements.dateTo = filters.date_to;
-    }
-
-    // Moyennes mood/energy + count
-    var statsRows = await db.sequelize.query(
-        'SELECT ' +
-        '  AVG(CASE WHEN mood IS NOT NULL THEN mood END) as avg_mood, ' +
-        '  AVG(CASE WHEN energy IS NOT NULL THEN energy END) as avg_energy, ' +
-        '  COUNT(*) as entry_count ' +
-        'FROM as_journal_entries ' +
-        'WHERE user_id = :userId' + dateWhere,
-        { replacements: replacements, type: QueryTypes.SELECT }
-    );
-    var statsRow = statsRows[0] || {};
-
-    // Répartition par entry_type
-    var typeRows = await db.sequelize.query(
-        'SELECT entry_type, COUNT(*) as cnt ' +
-        'FROM as_journal_entries ' +
-        'WHERE user_id = :userId' + dateWhere + ' ' +
-        'GROUP BY entry_type',
-        { replacements: replacements, type: QueryTypes.SELECT }
-    );
-
+    var entry_count = all.length;
+    var mood_sum = 0;
+    var mood_count = 0;
+    var energy_sum = 0;
+    var energy_count = 0;
     var entriesByType = { dump: 0, checkin: 0, reflection: 0 };
-    for (var i = 0; i < typeRows.length; i++) {
-        var row = typeRows[i];
-        if (entriesByType[row.entry_type] !== undefined) {
-            entriesByType[row.entry_type] = parseInt(row.cnt) || 0;
+
+    for (var i = 0; i < all.length; i++) {
+        var fm = all[i].frontmatter;
+        if (fm.mood !== undefined && fm.mood !== null) {
+            mood_sum += Number(fm.mood);
+            mood_count++;
+        }
+        if (fm.energy !== undefined && fm.energy !== null) {
+            energy_sum += Number(fm.energy);
+            energy_count++;
+        }
+        var et = fm.entry_type || 'dump';
+        if (entriesByType[et] !== undefined) {
+            entriesByType[et]++;
         }
     }
 
     // Streak — jours consécutifs jusqu'à aujourd'hui
-    var allDates = await db.sequelize.query(
-        'SELECT DISTINCT date FROM as_journal_entries WHERE user_id = :userId ORDER BY date DESC',
-        { replacements: { userId: userId }, type: QueryTypes.SELECT }
-    );
+    var uniqueDates = [];
+    var seenDates = {};
+    for (var j = 0; j < all.length; j++) {
+        var d = all[j].frontmatter.date;
+        if (d && !seenDates[d]) {
+            seenDates[d] = true;
+            uniqueDates.push(d);
+        }
+    }
+    uniqueDates.sort(function(a, b) { return b.localeCompare(a); }); // DESC
 
     var streak = 0;
     var today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    for (var j = 0; j < allDates.length; j++) {
-        var d = new Date(allDates[j].date);
-        d.setHours(0, 0, 0, 0);
+    for (var k = 0; k < uniqueDates.length; k++) {
+        var entryDate = new Date(uniqueDates[k] + 'T12:00:00');
+        entryDate.setHours(0, 0, 0, 0);
         var expected = new Date(today);
-        expected.setDate(today.getDate() - j);
+        expected.setDate(today.getDate() - k);
         expected.setHours(0, 0, 0, 0);
 
-        if (d.getTime() === expected.getTime()) {
+        if (entryDate.getTime() === expected.getTime()) {
             streak++;
         } else {
             break;
@@ -290,9 +281,9 @@ async function getStats(userId, filters) {
     }
 
     return {
-        average_mood: statsRow.avg_mood !== null ? Math.round(parseFloat(statsRow.avg_mood) * 10) / 10 : null,
-        average_energy: statsRow.avg_energy !== null ? Math.round(parseFloat(statsRow.avg_energy) * 10) / 10 : null,
-        entry_count: parseInt(statsRow.entry_count) || 0,
+        average_mood: mood_count > 0 ? Math.round((mood_sum / mood_count) * 10) / 10 : null,
+        average_energy: energy_count > 0 ? Math.round((energy_sum / energy_count) * 10) / 10 : null,
+        entry_count: entry_count,
         streak_days: streak,
         entries_by_type: entriesByType,
     };

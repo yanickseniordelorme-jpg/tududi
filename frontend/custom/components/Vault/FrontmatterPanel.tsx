@@ -1,5 +1,5 @@
 // === AVANCER SIMPLEMENT — Frontmatter Panel (Right Sidebar) ===
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { XMarkIcon, InformationCircleIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import TypographySettings, { TypographyConfig } from './TypographySettings';
 import VaultLinksWidget from './VaultLinksWidget';
@@ -11,6 +11,12 @@ import {
     FRONTMATTER_LANGUES,
     STATUT_COLORS,
 } from '../../types/vault';
+import { getApiPath } from '../../../config/paths';
+import { getDefaultHeaders } from '../../../utils/authUtils';
+
+type VaultName = 'contenu' | 'perso';
+
+interface Area { id: number; name: string; uid?: string; }
 
 interface FrontmatterPanelProps {
     frontmatter: VaultFrontmatter;
@@ -19,6 +25,7 @@ interface FrontmatterPanelProps {
     isCollapsed?: boolean;
     onToggleCollapse?: () => void;
     vaultPath?: string;
+    selectedVault?: VaultName;
     typoConfig?: TypographyConfig;
     onTypoUpdate?: (key: keyof TypographyConfig, value: number) => void;
     onTypoReset?: () => void;
@@ -32,11 +39,14 @@ export default function FrontmatterPanel({
     isCollapsed = false,
     onToggleCollapse,
     vaultPath,
+    selectedVault,
     typoConfig,
     onTypoUpdate,
     onTypoReset,
     onClassified,
 }: FrontmatterPanelProps) {
+    const isJournal = frontmatter.type === 'journal';
+
     const updateField = useCallback(
         (field: string, value: unknown) => {
             onChange({ ...frontmatter, [field]: value });
@@ -44,29 +54,39 @@ export default function FrontmatterPanel({
         [frontmatter, onChange]
     );
 
-    const handleAddTheme = useCallback(
-        (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // Tags handlers (unified pour journal.tags et contenu.thèmes)
+    const handleAddTag = useCallback(
+        (e: React.KeyboardEvent<HTMLInputElement>, field: 'tags' | 'thèmes') => {
             if (e.key === 'Enter') {
                 const input = e.currentTarget;
                 const value = input.value.trim();
-                if (value && !(frontmatter.thèmes || []).includes(value)) {
-                    updateField('thèmes', [...(frontmatter.thèmes || []), value]);
+                const current = (frontmatter[field] as string[] | undefined) || [];
+                if (value && !current.includes(value)) {
+                    updateField(field, [...current, value]);
                     input.value = '';
                 }
                 e.preventDefault();
             }
         },
-        [frontmatter.thèmes, updateField]
+        [frontmatter, updateField]
     );
 
-    const handleRemoveTheme = useCallback(
-        (theme: string) => {
-            updateField(
-                'thèmes',
-                (frontmatter.thèmes || []).filter((t) => t !== theme)
-            );
+    const handleRemoveTag = useCallback(
+        (tag: string, field: 'tags' | 'thèmes') => {
+            const current = (frontmatter[field] as string[] | undefined) || [];
+            updateField(field, current.filter((t) => t !== tag));
         },
-        [frontmatter.thèmes, updateField]
+        [frontmatter, updateField]
+    );
+
+    // Compat: thèmes pour vault contenu
+    const handleAddTheme = useCallback(
+        (e: React.KeyboardEvent<HTMLInputElement>) => handleAddTag(e, 'thèmes'),
+        [handleAddTag]
+    );
+    const handleRemoveTheme = useCallback(
+        (theme: string) => handleRemoveTag(theme, 'thèmes'),
+        [handleRemoveTag]
     );
 
     // Arnold classify — synchronous via Gemini
@@ -76,7 +96,7 @@ export default function FrontmatterPanel({
         if (!vaultPath || classifyStatus === 'working') return;
         setClassifyStatus('working');
         try {
-            const result = await classifyFile(vaultPath);
+            const result = await classifyFile(vaultPath, selectedVault || 'contenu');
             onChange(result.frontmatter as VaultFrontmatter);
             if (result.moved && onClassified) {
                 onClassified(result.newPath, result.frontmatter);
@@ -87,7 +107,17 @@ export default function FrontmatterPanel({
             setClassifyStatus('error');
             setTimeout(() => setClassifyStatus('idle'), 3000);
         }
-    }, [vaultPath, classifyStatus, onChange, onClassified]);
+    }, [vaultPath, selectedVault, classifyStatus, onChange, onClassified]);
+
+    // Areas (pour mode journal)
+    const [areas, setAreas] = useState<Area[]>([]);
+    useEffect(() => {
+        if (!isJournal) return;
+        fetch(getApiPath('v1/areas'), { credentials: 'include', headers: getDefaultHeaders() })
+            .then(r => r.json())
+            .then(data => setAreas(Array.isArray(data) ? data : (data.areas || [])))
+            .catch(() => {});
+    }, [isJournal]);
 
     const statutColor = frontmatter.statut
         ? STATUT_COLORS[frontmatter.statut] || ''
@@ -117,10 +147,10 @@ export default function FrontmatterPanel({
             {/* Header */}
             <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 dark:border-gray-700">
                 <span className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Métadonnées
+                    {isJournal ? 'Journal' : 'Métadonnées'}
                 </span>
                 <div className="flex items-center gap-1">
-                    {vaultPath && (
+                    {vaultPath && !isJournal && (
                         <button
                             onClick={handleClassify}
                             disabled={classifyStatus === 'working'}
@@ -157,151 +187,311 @@ export default function FrontmatterPanel({
 
             {/* Fields */}
             <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
-                {/* Title */}
-                <div>
-                    <label className={labelClass}>Titre</label>
-                    <input
-                        type="text"
-                        value={frontmatter.title || ''}
-                        onChange={(e) => updateField('title', e.target.value)}
-                        disabled={isReadOnly}
-                        placeholder="—"
-                        className={inputClass}
-                    />
-                </div>
 
-                {/* Type + Statut on same row */}
-                <div className="grid grid-cols-2 gap-1.5">
-                    <div>
-                        <label className={labelClass}>Type</label>
-                        <select
-                            value={frontmatter.type || ''}
-                            onChange={(e) => updateField('type', e.target.value)}
-                            disabled={isReadOnly}
-                            className={inputClass}
-                        >
-                            <option value="">—</option>
-                            {FRONTMATTER_TYPES.map((t) => (
-                                <option key={t} value={t}>{t}</option>
-                            ))}
-                        </select>
-                    </div>
-                    <div>
-                        <label className={labelClass}>Statut</label>
-                        <select
-                            value={frontmatter.statut || ''}
-                            onChange={(e) => updateField('statut', e.target.value)}
-                            disabled={isReadOnly}
-                            className={inputClass}
-                        >
-                            <option value="">—</option>
-                            {FRONTMATTER_STATUTS.map((s) => (
-                                <option key={s} value={s}>{s.replace('_', ' ')}</option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
+                {/* ============================================
+                    MODE JOURNAL (frontmatter.type === 'journal')
+                    ============================================ */}
+                {isJournal ? (
+                    <>
+                        {/* Date */}
+                        <div>
+                            <label className={labelClass}>Date</label>
+                            <input
+                                type="date"
+                                value={String(frontmatter.date || '')}
+                                onChange={(e) => updateField('date', e.target.value)}
+                                disabled={isReadOnly}
+                                className={inputClass}
+                            />
+                        </div>
 
-                {/* Statut badge */}
-                {statutColor && (
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${statutColor}`}>
-                        {(frontmatter.statut || '').replace('_', ' ')}
-                    </span>
-                )}
-
-                {/* Langue + Valeur on same row */}
-                <div className="grid grid-cols-2 gap-1.5">
-                    <div>
-                        <label className={labelClass}>Langue</label>
-                        <select
-                            value={frontmatter.langue || ''}
-                            onChange={(e) => updateField('langue', e.target.value)}
-                            disabled={isReadOnly}
-                            className={inputClass}
-                        >
-                            <option value="">—</option>
-                            {FRONTMATTER_LANGUES.map((l) => (
-                                <option key={l} value={l}>{l.toUpperCase()}</option>
-                            ))}
-                        </select>
-                    </div>
-                    <div>
-                        <label className={labelClass}>
-                            Valeur <span className="text-gray-400">{frontmatter.valeur ?? '—'}/10</span>
-                        </label>
-                        <input
-                            type="range"
-                            min="1"
-                            max="10"
-                            value={frontmatter.valeur ?? 5}
-                            onChange={(e) => updateField('valeur', parseInt(e.target.value, 10))}
-                            disabled={isReadOnly}
-                            className="w-full h-1.5 mt-1.5 accent-gray-400 dark:accent-gray-500"
-                        />
-                    </div>
-                </div>
-
-                {/* Thèmes */}
-                <div>
-                    <label className={labelClass}>Tags</label>
-                    <div className="flex flex-wrap gap-1 mb-1">
-                        {(frontmatter.thèmes || []).map((theme) => (
-                            <span
-                                key={theme}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
-                            >
-                                {theme}
-                                {!isReadOnly && (
-                                    <button
-                                        onClick={() => handleRemoveTheme(theme)}
-                                        className="hover:text-red-500 transition-colors"
+                        {/* Type + Area on same row */}
+                        <div className="grid grid-cols-2 gap-1.5">
+                            <div>
+                                <label className={labelClass}>Type</label>
+                                <select
+                                    value={String(frontmatter.entry_type || 'dump')}
+                                    onChange={(e) => updateField('entry_type', e.target.value)}
+                                    disabled={isReadOnly}
+                                    className={inputClass}
+                                >
+                                    <option value="dump">Dump</option>
+                                    <option value="checkin">Check-in</option>
+                                    <option value="reflection">Réflexion</option>
+                                </select>
+                            </div>
+                            {areas.length > 0 && (
+                                <div>
+                                    <label className={labelClass}>Domaine</label>
+                                    <select
+                                        value={String(frontmatter.area_uid || '')}
+                                        onChange={(e) => updateField('area_uid', e.target.value || null)}
+                                        disabled={isReadOnly}
+                                        className={inputClass}
                                     >
-                                        <XMarkIcon className="h-2.5 w-2.5" />
-                                    </button>
+                                        <option value="">—</option>
+                                        {areas.map((a) => (
+                                            <option key={a.id} value={a.uid || String(a.id)}>{a.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Mood + Énergie on same row */}
+                        <div className="grid grid-cols-2 gap-1.5">
+                            <div>
+                                <label className={labelClass}>
+                                    Mood{' '}
+                                    <span className="text-gray-400">
+                                        {frontmatter.mood !== undefined && frontmatter.mood !== null
+                                            ? `${frontmatter.mood}/10`
+                                            : '—/10'}
+                                    </span>
+                                </label>
+                                <input
+                                    type="range"
+                                    min={1} max={10}
+                                    value={frontmatter.mood !== undefined && frontmatter.mood !== null ? Number(frontmatter.mood) : 5}
+                                    onChange={(e) => updateField('mood', parseInt(e.target.value, 10))}
+                                    disabled={isReadOnly}
+                                    className="w-full h-1.5 mt-1.5 accent-gray-400 dark:accent-gray-500"
+                                />
+                                {frontmatter.mood !== undefined && frontmatter.mood !== null && !isReadOnly && (
+                                    <button
+                                        onClick={() => updateField('mood', null)}
+                                        className="text-xs text-gray-400 hover:text-gray-300 mt-0.5"
+                                    >clear</button>
                                 )}
+                            </div>
+                            <div>
+                                <label className={labelClass}>
+                                    Énergie{' '}
+                                    <span className="text-gray-400">
+                                        {frontmatter.energy !== undefined && frontmatter.energy !== null
+                                            ? `${frontmatter.energy}/10`
+                                            : '—/10'}
+                                    </span>
+                                </label>
+                                <input
+                                    type="range"
+                                    min={1} max={10}
+                                    value={frontmatter.energy !== undefined && frontmatter.energy !== null ? Number(frontmatter.energy) : 5}
+                                    onChange={(e) => updateField('energy', parseInt(e.target.value, 10))}
+                                    disabled={isReadOnly}
+                                    className="w-full h-1.5 mt-1.5 accent-gray-400 dark:accent-gray-500"
+                                />
+                                {frontmatter.energy !== undefined && frontmatter.energy !== null && !isReadOnly && (
+                                    <button
+                                        onClick={() => updateField('energy', null)}
+                                        className="text-xs text-gray-400 hover:text-gray-300 mt-0.5"
+                                    >clear</button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Tags journal */}
+                        <div>
+                            <label className={labelClass}>Tags</label>
+                            <div className="flex flex-wrap gap-1 mb-1">
+                                {((frontmatter.tags as string[] | undefined) || []).map((tag) => (
+                                    <span
+                                        key={tag}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
+                                    >
+                                        {tag}
+                                        {!isReadOnly && (
+                                            <button
+                                                onClick={() => handleRemoveTag(tag, 'tags')}
+                                                className="hover:text-red-500 transition-colors"
+                                            >
+                                                <XMarkIcon className="h-2.5 w-2.5" />
+                                            </button>
+                                        )}
+                                    </span>
+                                ))}
+                            </div>
+                            {!isReadOnly && (
+                                <input
+                                    type="text"
+                                    onKeyDown={(e) => handleAddTag(e, 'tags')}
+                                    placeholder="+ tag"
+                                    className={inputClass}
+                                />
+                            )}
+                        </div>
+
+                        {/* Dates */}
+                        <div className="pt-1 border-t border-gray-200 dark:border-gray-700/50 space-y-0.5">
+                            {frontmatter.created && (
+                                <p className="text-xs text-gray-400 dark:text-gray-600">
+                                    Créé : {String(frontmatter.created)}
+                                </p>
+                            )}
+                            {frontmatter.modified && (
+                                <p className="text-xs text-gray-400 dark:text-gray-600">
+                                    Modifié : {String(frontmatter.modified)}
+                                </p>
+                            )}
+                            {frontmatter.uid && (
+                                <p className="text-xs text-gray-400 dark:text-gray-600 font-mono">
+                                    uid: {String(frontmatter.uid)}
+                                </p>
+                            )}
+                        </div>
+                    </>
+                ) : (
+                    /* ============================================
+                       MODE CONTENU (comportement original)
+                       ============================================ */
+                    <>
+                        {/* Title */}
+                        <div>
+                            <label className={labelClass}>Titre</label>
+                            <input
+                                type="text"
+                                value={frontmatter.title || ''}
+                                onChange={(e) => updateField('title', e.target.value)}
+                                disabled={isReadOnly}
+                                placeholder="—"
+                                className={inputClass}
+                            />
+                        </div>
+
+                        {/* Type + Statut on same row */}
+                        <div className="grid grid-cols-2 gap-1.5">
+                            <div>
+                                <label className={labelClass}>Type</label>
+                                <select
+                                    value={frontmatter.type || ''}
+                                    onChange={(e) => updateField('type', e.target.value)}
+                                    disabled={isReadOnly}
+                                    className={inputClass}
+                                >
+                                    <option value="">—</option>
+                                    {FRONTMATTER_TYPES.map((t) => (
+                                        <option key={t} value={t}>{t}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className={labelClass}>Statut</label>
+                                <select
+                                    value={frontmatter.statut || ''}
+                                    onChange={(e) => updateField('statut', e.target.value)}
+                                    disabled={isReadOnly}
+                                    className={inputClass}
+                                >
+                                    <option value="">—</option>
+                                    {FRONTMATTER_STATUTS.map((s) => (
+                                        <option key={s} value={s}>{s.replace('_', ' ')}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+
+                        {/* Statut badge */}
+                        {statutColor && (
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${statutColor}`}>
+                                {(frontmatter.statut || '').replace('_', ' ')}
                             </span>
-                        ))}
-                    </div>
-                    {!isReadOnly && (
-                        <input
-                            type="text"
-                            onKeyDown={handleAddTheme}
-                            placeholder="+ tag"
-                            className={inputClass}
-                        />
-                    )}
-                </div>
+                        )}
 
-                {/* Notes Arnold */}
-                <div>
-                    <label className={labelClass}>Notes Arnold</label>
-                    <textarea
-                        value={frontmatter.notes_arnold || ''}
-                        onChange={(e) => updateField('notes_arnold', e.target.value)}
-                        disabled={isReadOnly}
-                        rows={2}
-                        placeholder="..."
-                        className={inputClass + ' resize-none'}
-                    />
-                </div>
+                        {/* Langue + Valeur on same row */}
+                        <div className="grid grid-cols-2 gap-1.5">
+                            <div>
+                                <label className={labelClass}>Langue</label>
+                                <select
+                                    value={frontmatter.langue || ''}
+                                    onChange={(e) => updateField('langue', e.target.value)}
+                                    disabled={isReadOnly}
+                                    className={inputClass}
+                                >
+                                    <option value="">—</option>
+                                    {FRONTMATTER_LANGUES.map((l) => (
+                                        <option key={l} value={l}>{l.toUpperCase()}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className={labelClass}>
+                                    Valeur <span className="text-gray-400">{frontmatter.valeur ?? '—'}/10</span>
+                                </label>
+                                <input
+                                    type="range"
+                                    min="1"
+                                    max="10"
+                                    value={frontmatter.valeur ?? 5}
+                                    onChange={(e) => updateField('valeur', parseInt(e.target.value, 10))}
+                                    disabled={isReadOnly}
+                                    className="w-full h-1.5 mt-1.5 accent-gray-400 dark:accent-gray-500"
+                                />
+                            </div>
+                        </div>
 
-                {/* Dates */}
-                <div className="pt-1 border-t border-gray-200 dark:border-gray-700/50 space-y-0.5">
-                    {frontmatter.created && (
-                        <p className="text-xs text-gray-400 dark:text-gray-600">
-                            Créé : {frontmatter.created}
-                        </p>
-                    )}
-                    {frontmatter.modified && (
-                        <p className="text-xs text-gray-400 dark:text-gray-600">
-                            Modifié : {frontmatter.modified}
-                        </p>
-                    )}
-                </div>
+                        {/* Thèmes */}
+                        <div>
+                            <label className={labelClass}>Tags</label>
+                            <div className="flex flex-wrap gap-1 mb-1">
+                                {(frontmatter.thèmes || []).map((theme) => (
+                                    <span
+                                        key={theme}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
+                                    >
+                                        {theme}
+                                        {!isReadOnly && (
+                                            <button
+                                                onClick={() => handleRemoveTheme(theme)}
+                                                className="hover:text-red-500 transition-colors"
+                                            >
+                                                <XMarkIcon className="h-2.5 w-2.5" />
+                                            </button>
+                                        )}
+                                    </span>
+                                ))}
+                            </div>
+                            {!isReadOnly && (
+                                <input
+                                    type="text"
+                                    onKeyDown={handleAddTheme}
+                                    placeholder="+ tag"
+                                    className={inputClass}
+                                />
+                            )}
+                        </div>
+
+                        {/* Notes Arnold */}
+                        <div>
+                            <label className={labelClass}>Notes Arnold</label>
+                            <textarea
+                                value={frontmatter.notes_arnold || ''}
+                                onChange={(e) => updateField('notes_arnold', e.target.value)}
+                                disabled={isReadOnly}
+                                rows={2}
+                                placeholder="..."
+                                className={inputClass + ' resize-none'}
+                            />
+                        </div>
+
+                        {/* Dates */}
+                        <div className="pt-1 border-t border-gray-200 dark:border-gray-700/50 space-y-0.5">
+                            {frontmatter.created && (
+                                <p className="text-xs text-gray-400 dark:text-gray-600">
+                                    Créé : {frontmatter.created}
+                                </p>
+                            )}
+                            {frontmatter.modified && (
+                                <p className="text-xs text-gray-400 dark:text-gray-600">
+                                    Modifié : {frontmatter.modified}
+                                </p>
+                            )}
+                        </div>
+                    </>
+                )}
             </div>
 
-            {/* Vault links */}
-            {vaultPath && <VaultLinksWidget vaultPath={vaultPath} />}
+            {/* Vault links — seulement pour vault contenu, pas journal */}
+            {vaultPath && !isJournal && <VaultLinksWidget vaultPath={vaultPath} />}
 
             {/* Typography settings */}
             {typoConfig && onTypoUpdate && onTypoReset && (

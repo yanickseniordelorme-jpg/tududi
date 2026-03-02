@@ -17,16 +17,28 @@ function getVaultLink() {
 
 // --- Path security ---
 
-const VAULT_ROOT = path.resolve(config.vaultPath);
+const VAULT_WHITELIST = ['contenu', 'perso'];
+
+function getVaultRoot(vaultName) {
+    var name = vaultName || 'contenu';
+    if (!VAULT_WHITELIST.includes(name)) {
+        throw { code: 400, message: 'Vault invalide : doit être contenu ou perso' };
+    }
+    if (name === 'perso') {
+        return path.resolve(config.vaultPersoPath);
+    }
+    return path.resolve(config.vaultPath);
+}
 
 const IGNORED_NAMES = new Set(['.git', '.obsidian', '.trash', '.DS_Store', 'node_modules']);
 
-function resolveSafe(relativePath) {
+function resolveSafe(relativePath, vaultName) {
     if (!relativePath || typeof relativePath !== 'string') {
         throw { code: 400, message: 'Chemin requis' };
     }
-    const resolved = path.resolve(VAULT_ROOT, relativePath);
-    if (!resolved.startsWith(VAULT_ROOT + path.sep) && resolved !== VAULT_ROOT) {
+    var vaultRoot = getVaultRoot(vaultName);
+    var resolved = path.resolve(vaultRoot, relativePath);
+    if (!resolved.startsWith(vaultRoot + path.sep) && resolved !== vaultRoot) {
         throw { code: 403, message: 'Path traversal interdit' };
     }
     return resolved;
@@ -38,35 +50,37 @@ function isIgnored(name) {
 
 // --- File tree ---
 
-function getTree(dirPath, depth, maxDepth) {
+function getTree(dirPath, depth, maxDepth, vaultName) {
     dirPath = dirPath || '';
     depth = depth || 0;
     maxDepth = maxDepth || 10;
     if (depth > maxDepth) return [];
 
-    const absoluteDir = dirPath ? resolveSafe(dirPath) : VAULT_ROOT;
+    var vaultRoot = getVaultRoot(vaultName);
+    var absoluteDir = dirPath ? resolveSafe(dirPath, vaultName) : vaultRoot;
     if (!fs.existsSync(absoluteDir) || !fs.statSync(absoluteDir).isDirectory()) {
         return [];
     }
 
-    const entries = fs.readdirSync(absoluteDir, { withFileTypes: true });
-    const folders = [];
-    const files = [];
+    var entries = fs.readdirSync(absoluteDir, { withFileTypes: true });
+    var folders = [];
+    var files = [];
 
-    for (const entry of entries) {
+    for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i];
         if (isIgnored(entry.name)) continue;
 
-        const relativePath = dirPath ? path.join(dirPath, entry.name) : entry.name;
+        var relativePath = dirPath ? path.join(dirPath, entry.name) : entry.name;
 
         if (entry.isDirectory()) {
             folders.push({
                 name: entry.name,
                 path: relativePath,
                 type: 'folder',
-                children: getTree(relativePath, depth + 1, maxDepth),
+                children: getTree(relativePath, depth + 1, maxDepth, vaultName),
             });
         } else if (entry.isFile()) {
-            const stat = fs.statSync(path.join(absoluteDir, entry.name));
+            var stat = fs.statSync(path.join(absoluteDir, entry.name));
             files.push({
                 name: entry.name,
                 path: relativePath,
@@ -86,18 +100,18 @@ function getTree(dirPath, depth, maxDepth) {
 // --- Frontmatter parsing ---
 
 function parseFrontmatter(rawContent) {
-    const trimmed = rawContent.trimStart();
+    var trimmed = rawContent.trimStart();
     if (!trimmed.startsWith('---')) {
         return { frontmatter: {}, content: rawContent };
     }
 
-    const endIndex = trimmed.indexOf('---', 3);
+    var endIndex = trimmed.indexOf('---', 3);
     if (endIndex === -1) {
         return { frontmatter: {}, content: rawContent };
     }
 
-    const yamlBlock = trimmed.substring(3, endIndex).trim();
-    const rest = trimmed.substring(endIndex + 3).replace(/^\n+/, '');
+    var yamlBlock = trimmed.substring(3, endIndex).trim();
+    var rest = trimmed.substring(endIndex + 3).replace(/^\n+/, '');
 
     var frontmatter = {};
     try {
@@ -110,7 +124,7 @@ function parseFrontmatter(rawContent) {
 }
 
 function serializeFrontmatter(frontmatter, content) {
-    const yamlStr = yaml.dump(frontmatter, {
+    var yamlStr = yaml.dump(frontmatter, {
         lineWidth: -1,
         quotingType: '"',
         forceQuotes: false,
@@ -121,16 +135,16 @@ function serializeFrontmatter(frontmatter, content) {
 
 // --- File operations ---
 
-function readFile(relativePath) {
-    const resolved = resolveSafe(relativePath);
+function readFile(relativePath, vaultName) {
+    var resolved = resolveSafe(relativePath, vaultName);
 
     if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
         throw { code: 404, message: 'Fichier introuvable' };
     }
 
-    const raw = fs.readFileSync(resolved, 'utf8');
-    const stat = fs.statSync(resolved);
-    const parsed = parseFrontmatter(raw);
+    var raw = fs.readFileSync(resolved, 'utf8');
+    var stat = fs.statSync(resolved);
+    var parsed = parseFrontmatter(raw);
 
     return {
         path: relativePath,
@@ -140,8 +154,8 @@ function readFile(relativePath) {
     };
 }
 
-function writeFile(relativePath, content, frontmatter, expectedLastModified) {
-    const resolved = resolveSafe(relativePath);
+function writeFile(relativePath, content, frontmatter, expectedLastModified, vaultName) {
+    var resolved = resolveSafe(relativePath, vaultName);
 
     if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
         throw { code: 404, message: 'Fichier introuvable' };
@@ -149,7 +163,7 @@ function writeFile(relativePath, content, frontmatter, expectedLastModified) {
 
     // Optimistic concurrency check
     if (expectedLastModified) {
-        const currentMtime = fs.statSync(resolved).mtime.toISOString();
+        var currentMtime = fs.statSync(resolved).mtime.toISOString();
         if (currentMtime !== expectedLastModified) {
             return { conflict: true, lastModified: currentMtime };
         }
@@ -190,10 +204,10 @@ function getDefaultFrontmatter(relativePath) {
     return Object.assign({}, DEFAULT_FM);
 }
 
-function createFile(relativePath, content, frontmatter) {
+function createFile(relativePath, content, frontmatter, vaultName) {
     content = content || '';
     frontmatter = frontmatter || {};
-    var resolved = resolveSafe(relativePath);
+    var resolved = resolveSafe(relativePath, vaultName);
 
     if (fs.existsSync(resolved)) {
         throw { code: 409, message: 'Le fichier existe déjà' };
@@ -214,11 +228,11 @@ function createFile(relativePath, content, frontmatter) {
     var serialized = serializeFrontmatter(mergedFrontmatter, content);
     fs.writeFileSync(resolved, serialized, 'utf8');
 
-    return readFile(relativePath);
+    return readFile(relativePath, vaultName);
 }
 
-function deleteFile(relativePath) {
-    var resolved = resolveSafe(relativePath);
+function deleteFile(relativePath, vaultName) {
+    var resolved = resolveSafe(relativePath, vaultName);
 
     if (!fs.existsSync(resolved)) {
         throw { code: 404, message: 'Fichier introuvable' };
@@ -238,8 +252,8 @@ function deleteFile(relativePath) {
     return { success: true };
 }
 
-function createFolder(relativePath) {
-    var resolved = resolveSafe(relativePath);
+function createFolder(relativePath, vaultName) {
+    var resolved = resolveSafe(relativePath, vaultName);
 
     if (fs.existsSync(resolved)) {
         throw { code: 409, message: 'Le dossier existe déjà' };
@@ -249,9 +263,9 @@ function createFolder(relativePath) {
     return { success: true };
 }
 
-function renameItem(oldPath, newPath) {
-    var resolvedOld = resolveSafe(oldPath);
-    var resolvedNew = resolveSafe(newPath);
+function renameItem(oldPath, newPath, vaultName) {
+    var resolvedOld = resolveSafe(oldPath, vaultName);
+    var resolvedNew = resolveSafe(newPath, vaultName);
 
     if (!fs.existsSync(resolvedOld)) {
         throw { code: 404, message: 'Élément introuvable' };
@@ -272,10 +286,11 @@ function renameItem(oldPath, newPath) {
 
 // --- Search ---
 
-function collectMarkdownFiles(dirPath, results) {
+function collectMarkdownFiles(dirPath, results, vaultName) {
     dirPath = dirPath || '';
     results = results || [];
-    var absoluteDir = dirPath ? resolveSafe(dirPath) : VAULT_ROOT;
+    var vaultRoot = getVaultRoot(vaultName);
+    var absoluteDir = dirPath ? resolveSafe(dirPath, vaultName) : vaultRoot;
     if (!fs.existsSync(absoluteDir)) return results;
 
     var entries = fs.readdirSync(absoluteDir, { withFileTypes: true });
@@ -287,7 +302,7 @@ function collectMarkdownFiles(dirPath, results) {
         var relativePath = dirPath ? path.join(dirPath, entry.name) : entry.name;
 
         if (entry.isDirectory()) {
-            collectMarkdownFiles(relativePath, results);
+            collectMarkdownFiles(relativePath, results, vaultName);
         } else if (entry.isFile() && entry.name.endsWith('.md')) {
             results.push(relativePath);
         }
@@ -296,19 +311,19 @@ function collectMarkdownFiles(dirPath, results) {
     return results;
 }
 
-function searchContent(query, maxResults) {
+function searchContent(query, maxResults, vaultName) {
     maxResults = maxResults || 50;
     if (!query || query.length < 2) {
         return [];
     }
 
-    var files = collectMarkdownFiles();
+    var files = collectMarkdownFiles('', [], vaultName);
     var escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     var results = [];
 
     for (var f = 0; f < files.length; f++) {
         var filePath = files[f];
-        var resolved = resolveSafe(filePath);
+        var resolved = resolveSafe(filePath, vaultName);
         var raw;
         try {
             raw = fs.readFileSync(resolved, 'utf8');
@@ -374,9 +389,9 @@ async function getLinks(filters) {
 async function createLink(data) {
     var VaultLink = getVaultLink();
 
-    // Validate vault_path exists
+    // Validate vault_path exists (use contenu vault by default for links)
     try {
-        resolveSafe(data.vault_path);
+        resolveSafe(data.vault_path, data.vault || 'contenu');
     } catch (e) {
         throw { code: 400, message: 'Chemin vault invalide' };
     }
@@ -406,13 +421,13 @@ async function deleteLink(uid, user_id) {
 
 var GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 
-async function classifyFile(relativePath) {
+async function classifyFile(relativePath, vaultName) {
     if (!GEMINI_API_KEY) {
         throw { code: 500, message: 'GEMINI_API_KEY non configurée' };
     }
 
     // Read file
-    var fileData = readFile(relativePath);
+    var fileData = readFile(relativePath, vaultName);
     var content = fileData.content || '';
     var existingFm = fileData.frontmatter || {};
     var contentPreview = content.substring(0, 3000);
@@ -494,9 +509,9 @@ async function classifyFile(relativePath) {
     return classification;
 }
 
-async function applyClassification(relativePath, classification) {
+async function applyClassification(relativePath, classification, vaultName) {
     // 1. Update frontmatter
-    var fileData = readFile(relativePath);
+    var fileData = readFile(relativePath, vaultName);
     var content = fileData.content || '';
     var fm = fileData.frontmatter || {};
 
@@ -507,7 +522,7 @@ async function applyClassification(relativePath, classification) {
     if (classification.notes_arnold) fm.notes_arnold = classification.notes_arnold;
     fm.modified = new Date().toISOString().split('T')[0];
 
-    writeFile(relativePath, content, fm);
+    writeFile(relativePath, content, fm, undefined, vaultName);
 
     // 2. Move if needed
     var targetFolder = classification.target_folder || '_triage';
@@ -517,16 +532,16 @@ async function applyClassification(relativePath, classification) {
 
     var moved = false;
     if (currentFolder !== targetFolder && relativePath !== newPath) {
-        var targetAbsolute = resolveSafe(targetFolder);
+        var targetAbsolute = resolveSafe(targetFolder, vaultName);
         if (!fs.existsSync(targetAbsolute)) {
             fs.mkdirSync(targetAbsolute, { recursive: true });
         }
-        var newAbsolute = resolveSafe(newPath);
+        var newAbsolute = resolveSafe(newPath, vaultName);
         if (fs.existsSync(newAbsolute)) {
             var base = fileName.replace(/\.md$/, '');
             newPath = targetFolder + '/' + base + '-' + Date.now() + '.md';
         }
-        renameItem(relativePath, newPath);
+        renameItem(relativePath, newPath, vaultName);
 
         // Update vault links
         try {
@@ -547,14 +562,15 @@ async function applyClassification(relativePath, classification) {
 }
 
 // Expose absolute path (for raw file serving)
-function resolveFilePath(relativePath) {
-    return resolveSafe(relativePath);
+function resolveFilePath(relativePath, vaultName) {
+    return resolveSafe(relativePath, vaultName);
 }
 
 module.exports = {
     classifyFile: classifyFile,
     applyClassification: applyClassification,
     resolveFilePath: resolveFilePath,
+    getVaultRoot: getVaultRoot,
     getTree: getTree,
     readFile: readFile,
     writeFile: writeFile,
@@ -569,4 +585,5 @@ module.exports = {
     resolveSafe: resolveSafe,
     parseFrontmatter: parseFrontmatter,
     serializeFrontmatter: serializeFrontmatter,
+    collectMarkdownFiles: collectMarkdownFiles,
 };

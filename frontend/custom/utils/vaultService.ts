@@ -14,8 +14,20 @@ import type {
     VaultLink,
 } from '../types/vault';
 
-export const fetchTree = async (): Promise<VaultTreeNode[]> => {
-    const response = await fetch(getApiPath('v1/vault/tree'), {
+type VaultName = 'contenu' | 'perso';
+
+function vaultParam(vault?: VaultName): string {
+    return vault && vault !== 'contenu' ? `vault=${vault}` : 'vault=contenu';
+}
+
+function appendVault(baseUrl: string, vault?: VaultName): string {
+    const param = vaultParam(vault);
+    return baseUrl.includes('?') ? `${baseUrl}&${param}` : `${baseUrl}?${param}`;
+}
+
+export const fetchTree = async (vault?: VaultName): Promise<VaultTreeNode[]> => {
+    const url = appendVault(getApiPath('v1/vault/tree'), vault);
+    const response = await fetch(url, {
         credentials: 'include',
         headers: getDefaultHeaders(),
     });
@@ -23,33 +35,32 @@ export const fetchTree = async (): Promise<VaultTreeNode[]> => {
     return response.json();
 };
 
-export const fetchFile = async (path: string): Promise<VaultFileContent> => {
-    const response = await fetch(
-        getApiPath(`v1/vault/file?path=${encodeURIComponent(path)}`),
-        {
-            credentials: 'include',
-            headers: getDefaultHeaders(),
-        }
-    );
+export const fetchFile = async (filePath: string, vault?: VaultName): Promise<VaultFileContent> => {
+    const base = getApiPath(`v1/vault/file?path=${encodeURIComponent(filePath)}`);
+    const url = `${base}&${vaultParam(vault)}`;
+    const response = await fetch(url, {
+        credentials: 'include',
+        headers: getDefaultHeaders(),
+    });
     await handleAuthResponse(response, 'Failed to fetch vault file.');
     return response.json();
 };
 
 export const updateFile = async (
-    path: string,
+    filePath: string,
     content: string,
     frontmatter: VaultFrontmatter,
-    lastModified?: string
+    lastModified?: string,
+    vault?: VaultName
 ): Promise<{ conflict?: boolean; success?: boolean; lastModified?: string }> => {
-    const response = await fetch(
-        getApiPath(`v1/vault/file?path=${encodeURIComponent(path)}`),
-        {
-            method: 'PUT',
-            credentials: 'include',
-            headers: getPostHeaders(),
-            body: JSON.stringify({ content, frontmatter, lastModified }),
-        }
-    );
+    const base = getApiPath(`v1/vault/file?path=${encodeURIComponent(filePath)}`);
+    const url = `${base}&${vaultParam(vault)}`;
+    const response = await fetch(url, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: getPostHeaders(),
+        body: JSON.stringify({ content, frontmatter, lastModified }),
+    });
 
     // 409 = conflict, don't throw
     if (response.status === 409) {
@@ -61,65 +72,66 @@ export const updateFile = async (
 };
 
 export const createFile = async (
-    path: string,
+    filePath: string,
     content?: string,
-    frontmatter?: Partial<VaultFrontmatter>
+    frontmatter?: Partial<VaultFrontmatter>,
+    vault?: VaultName
 ): Promise<VaultFileContent> => {
     const response = await fetch(getApiPath('v1/vault/file'), {
         method: 'POST',
         credentials: 'include',
         headers: getPostHeaders(),
-        body: JSON.stringify({ path, content, frontmatter }),
+        body: JSON.stringify({ path: filePath, content, frontmatter, vault: vault || 'contenu' }),
     });
     await handleAuthResponse(response, 'Failed to create vault file.');
     return response.json();
 };
 
-export const deleteFile = async (path: string): Promise<void> => {
-    const response = await fetch(
-        getApiPath(`v1/vault/file?path=${encodeURIComponent(path)}`),
-        {
-            method: 'DELETE',
-            credentials: 'include',
-            headers: getDefaultHeaders(),
-        }
-    );
+export const deleteFile = async (filePath: string, vault?: VaultName): Promise<void> => {
+    const base = getApiPath(`v1/vault/file?path=${encodeURIComponent(filePath)}`);
+    const url = `${base}&${vaultParam(vault)}`;
+    const response = await fetch(url, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: getDefaultHeaders(),
+    });
     await handleAuthResponse(response, 'Failed to delete vault file.');
 };
 
-export const createFolder = async (path: string): Promise<void> => {
+export const createFolder = async (filePath: string, vault?: VaultName): Promise<void> => {
     const response = await fetch(getApiPath('v1/vault/folder'), {
         method: 'POST',
         credentials: 'include',
         headers: getPostHeaders(),
-        body: JSON.stringify({ path }),
+        body: JSON.stringify({ path: filePath, vault: vault || 'contenu' }),
     });
     await handleAuthResponse(response, 'Failed to create vault folder.');
 };
 
 export const renameItem = async (
     oldPath: string,
-    newPath: string
+    newPath: string,
+    vault?: VaultName
 ): Promise<void> => {
     const response = await fetch(getApiPath('v1/vault/rename'), {
         method: 'PATCH',
         credentials: 'include',
         headers: getPostHeaders(),
-        body: JSON.stringify({ oldPath, newPath }),
+        body: JSON.stringify({ oldPath, newPath, vault: vault || 'contenu' }),
     });
     await handleAuthResponse(response, 'Failed to rename vault item.');
 };
 
 export const searchContent = async (
-    query: string
+    query: string,
+    vault?: VaultName
 ): Promise<VaultSearchResult[]> => {
-    const response = await fetch(
-        getApiPath(`v1/vault/search?q=${encodeURIComponent(query)}`),
-        {
-            credentials: 'include',
-            headers: getDefaultHeaders(),
-        }
-    );
+    const base = getApiPath(`v1/vault/search?q=${encodeURIComponent(query)}`);
+    const url = `${base}&${vaultParam(vault)}`;
+    const response = await fetch(url, {
+        credentials: 'include',
+        headers: getDefaultHeaders(),
+    });
     await handleAuthResponse(response, 'Failed to search vault content.');
     return response.json();
 };
@@ -171,8 +183,7 @@ export const deleteLink = async (uid: string): Promise<void> => {
 };
 
 // Arnold classify — auto-fill metadata and move file
-// Arnold classify — synchronous via Gemini
-export async function classifyFile(path: string): Promise<{
+export async function classifyFile(filePath: string, vault?: VaultName): Promise<{
     frontmatter: Record<string, unknown>;
     moved: boolean;
     oldPath: string;
@@ -183,7 +194,7 @@ export async function classifyFile(path: string): Promise<{
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ path }),
+        body: JSON.stringify({ path: filePath, vault: vault || 'contenu' }),
     });
     if (!response.ok) {
         const err = await response.json().catch(() => ({ error: 'Erreur' }));

@@ -43,6 +43,7 @@
 }
 
 /* ── Headings ── */
+.bn-editor [data-content-type="heading"]:not([data-level]) .bn-inline-content,
 .bn-editor [data-content-type="heading"][data-level="1"] .bn-inline-content {
   font-size: var(--vault-h1) !important;
   font-weight: 600 !important;

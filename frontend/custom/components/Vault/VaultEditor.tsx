@@ -175,7 +175,7 @@ export default function VaultEditor({
     }
 
     return (
-        <div className="flex-1 overflow-y-auto vault-editor-scroll bg-gray-900">
+        <div className="flex-1 overflow-y-auto vault-editor-scroll bg-gray-950">
             <BlockNoteEditor
                 content={content}
                 onChange={onChange}
