@@ -360,7 +360,7 @@ export default function VaultPage() {
                             <button
                                 onClick={() => {
                                     try {
-                                        const fullPath = `${selectedVault}/${selectedPath}`;
+                                        const fullPath = `/vaults/${selectedVault}/${selectedPath}`;
                                         const ta = document.createElement('textarea');
                                         ta.value = fullPath;
                                         ta.style.position = 'fixed';
