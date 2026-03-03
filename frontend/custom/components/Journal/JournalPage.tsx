@@ -83,9 +83,29 @@ function JournalEditor({ content, onChange, isDark }: {
     onChangeRef.current = onChange;
     const hasLoadedRef = useRef(false);
 
-    // BlockNote strips empty lines during round-trip — encode them as NBSP to preserve
-    const encodeEmptyLines = (md: string): string => md.replace(/^[ \t]*$/gm, '\u00A0');
-    const decodeEmptyLines = (md: string): string => md.replace(/^\u00A0$/gm, '');
+    // BlockNote strips empty paragraph blocks — walk blocks to preserve them
+    const isEmptyBlock = (block: any): boolean => {
+        if (block.type !== 'paragraph') return false;
+        if (!block.content || block.content.length === 0) return true;
+        if (block.content.length === 1 && block.content[0].type === 'text') {
+            const text = block.content[0].text || '';
+            return /^[\s\u00A0]*$/.test(text);
+        }
+        return false;
+    };
+
+    const blocksToMarkdown = (ed: typeof editor): string => {
+        const parts: string[] = [];
+        for (const block of ed.document) {
+            if (isEmptyBlock(block)) {
+                parts.push('');
+            } else {
+                const md = ed.blocksToMarkdownLossy([block]).replace(/\n$/, '');
+                parts.push(md);
+            }
+        }
+        return parts.join('\n\n') + '\n';
+    };
 
     useEffect(() => {
         if (!editor) return;
@@ -94,7 +114,7 @@ function JournalEditor({ content, onChange, isDark }: {
         hasLoadedRef.current = true;
         isLoadingContent.current = true;
         try {
-            const blocks = editor.tryParseMarkdownToBlocks(encodeEmptyLines(content || ''));
+            const blocks = editor.tryParseMarkdownToBlocks(content || '');
             editor.replaceBlocks(editor.document, blocks);
         } catch (err) {
             console.error('[Journal] parse error:', err);
@@ -107,8 +127,7 @@ function JournalEditor({ content, onChange, isDark }: {
         const unsub = editor.onChange(() => {
             if (isLoadingContent.current) return;
             try {
-                const raw = editor.blocksToMarkdownLossy(editor.document);
-                const md = decodeEmptyLines(raw);
+                const md = blocksToMarkdown(editor);
                 loadedContentRef.current = md;
                 onChangeRef.current(md);
             } catch (err) {

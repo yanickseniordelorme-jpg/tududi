@@ -107,18 +107,42 @@ function BlockNoteEditor({ content, onChange, isDarkMode, placeholder }: {
     // Track if initial load is done
     const hasLoadedRef = useRef(false);
 
-    // BlockNote strips empty lines during Markdown round-trip (known limitation of
-    // blocksToMarkdownLossy / tryParseMarkdownToBlocks). We work around this by
-    // encoding empty lines as a non-breaking space (NBSP) before feeding them to
-    // BlockNote, and stripping the NBSP back to empty lines on save.
+    // BlockNote strips empty paragraph blocks during Markdown serialization.
+    // We work around this by walking the block tree and injecting empty lines
+    // into the Markdown output wherever an empty paragraph block exists.
 
-    /** Replace blank lines with a NBSP line so BlockNote preserves them */
-    const encodeEmptyLines = (md: string): string =>
-        md.replace(/^[ \t]*$/gm, '\u00A0');
+    /** Check if a block is "empty" (no text content) */
+    const isEmptyBlock = (block: any): boolean => {
+        if (block.type !== 'paragraph') return false;
+        if (!block.content || block.content.length === 0) return true;
+        // Also treat blocks with only whitespace/NBSP as empty
+        if (block.content.length === 1 && block.content[0].type === 'text') {
+            const text = block.content[0].text || '';
+            return /^[\s\u00A0]*$/.test(text);
+        }
+        return false;
+    };
 
-    /** Restore NBSP-only lines back to genuine empty lines */
-    const decodeEmptyLines = (md: string): string =>
-        md.replace(/^\u00A0$/gm, '');
+    /**
+     * Serialize blocks to Markdown, preserving empty paragraph blocks as blank lines.
+     * We serialize each block individually so we can detect empties and inject \n.
+     */
+    const blocksToMarkdown = (ed: typeof editor): string => {
+        const doc = ed.document;
+        const parts: string[] = [];
+
+        for (const block of doc) {
+            if (isEmptyBlock(block)) {
+                parts.push('');
+            } else {
+                // Serialize this single block
+                const md = ed.blocksToMarkdownLossy([block]).replace(/\n$/, '');
+                parts.push(md);
+            }
+        }
+
+        return parts.join('\n\n') + '\n';
+    };
 
     // Load content into editor ONLY on initial mount or file switch (not on every keystroke)
     useEffect(() => {
@@ -131,7 +155,7 @@ function BlockNoteEditor({ content, onChange, isDarkMode, placeholder }: {
         isLoadingContent.current = true;
 
         try {
-            const blocks = editor.tryParseMarkdownToBlocks(encodeEmptyLines(content || ''));
+            const blocks = editor.tryParseMarkdownToBlocks(content || '');
             editor.replaceBlocks(editor.document, blocks);
         } catch (err) {
             console.error('[VaultEditor] Failed to parse markdown:', err);
@@ -151,8 +175,7 @@ function BlockNoteEditor({ content, onChange, isDarkMode, placeholder }: {
             if (isLoadingContent.current) return;
 
             try {
-                const raw = editor.blocksToMarkdownLossy(editor.document);
-                const md = decodeEmptyLines(raw);
+                const md = blocksToMarkdown(editor);
                 loadedContentRef.current = md;
                 onChangeRef.current(md);
             } catch (err) {
