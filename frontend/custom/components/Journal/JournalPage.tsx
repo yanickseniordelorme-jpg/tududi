@@ -83,13 +83,18 @@ function JournalEditor({ content, onChange, isDark }: {
     onChangeRef.current = onChange;
     const hasLoadedRef = useRef(false);
 
-    // BlockNote strips empty paragraph blocks — walk blocks to preserve them
+    // ── Empty-line preservation (same strategy as VaultEditor) ──────
+    const ZWS = '\u200B';
+
+    const encodeBlankLines = (md: string): string =>
+        md.replace(/\u00A0/g, '').replace(/^[ \t]*$/gm, ZWS);
+
     const isEmptyBlock = (block: any): boolean => {
         if (block.type !== 'paragraph') return false;
         if (!block.content || block.content.length === 0) return true;
         if (block.content.length === 1 && block.content[0].type === 'text') {
             const text = block.content[0].text || '';
-            return /^[\s\u00A0]*$/.test(text);
+            return /^[\s\u00A0\u200B]*$/.test(text);
         }
         return false;
     };
@@ -114,7 +119,7 @@ function JournalEditor({ content, onChange, isDark }: {
         hasLoadedRef.current = true;
         isLoadingContent.current = true;
         try {
-            const blocks = editor.tryParseMarkdownToBlocks(content || '');
+            const blocks = editor.tryParseMarkdownToBlocks(encodeBlankLines(content || ''));
             editor.replaceBlocks(editor.document, blocks);
         } catch (err) {
             console.error('[Journal] parse error:', err);
