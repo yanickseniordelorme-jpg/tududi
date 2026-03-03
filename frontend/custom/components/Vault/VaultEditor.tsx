@@ -107,6 +107,19 @@ function BlockNoteEditor({ content, onChange, isDarkMode, placeholder }: {
     // Track if initial load is done
     const hasLoadedRef = useRef(false);
 
+    // BlockNote strips empty lines during Markdown round-trip (known limitation of
+    // blocksToMarkdownLossy / tryParseMarkdownToBlocks). We work around this by
+    // encoding empty lines as a non-breaking space (NBSP) before feeding them to
+    // BlockNote, and stripping the NBSP back to empty lines on save.
+
+    /** Replace blank lines with a NBSP line so BlockNote preserves them */
+    const encodeEmptyLines = (md: string): string =>
+        md.replace(/^[ \t]*$/gm, '\u00A0');
+
+    /** Restore NBSP-only lines back to genuine empty lines */
+    const decodeEmptyLines = (md: string): string =>
+        md.replace(/^\u00A0$/gm, '');
+
     // Load content into editor ONLY on initial mount or file switch (not on every keystroke)
     useEffect(() => {
         if (!editor) return;
@@ -118,7 +131,7 @@ function BlockNoteEditor({ content, onChange, isDarkMode, placeholder }: {
         isLoadingContent.current = true;
 
         try {
-            const blocks = editor.tryParseMarkdownToBlocks(content || '');
+            const blocks = editor.tryParseMarkdownToBlocks(encodeEmptyLines(content || ''));
             editor.replaceBlocks(editor.document, blocks);
         } catch (err) {
             console.error('[VaultEditor] Failed to parse markdown:', err);
@@ -138,7 +151,8 @@ function BlockNoteEditor({ content, onChange, isDarkMode, placeholder }: {
             if (isLoadingContent.current) return;
 
             try {
-                const md = editor.blocksToMarkdownLossy(editor.document);
+                const raw = editor.blocksToMarkdownLossy(editor.document);
+                const md = decodeEmptyLines(raw);
                 loadedContentRef.current = md;
                 onChangeRef.current(md);
             } catch (err) {

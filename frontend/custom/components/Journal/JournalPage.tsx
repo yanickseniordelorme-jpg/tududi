@@ -83,6 +83,10 @@ function JournalEditor({ content, onChange, isDark }: {
     onChangeRef.current = onChange;
     const hasLoadedRef = useRef(false);
 
+    // BlockNote strips empty lines during round-trip — encode them as NBSP to preserve
+    const encodeEmptyLines = (md: string): string => md.replace(/^[ \t]*$/gm, '\u00A0');
+    const decodeEmptyLines = (md: string): string => md.replace(/^\u00A0$/gm, '');
+
     useEffect(() => {
         if (!editor) return;
         if (loadedContentRef.current === content && hasLoadedRef.current) return;
@@ -90,7 +94,7 @@ function JournalEditor({ content, onChange, isDark }: {
         hasLoadedRef.current = true;
         isLoadingContent.current = true;
         try {
-            const blocks = editor.tryParseMarkdownToBlocks(content || '');
+            const blocks = editor.tryParseMarkdownToBlocks(encodeEmptyLines(content || ''));
             editor.replaceBlocks(editor.document, blocks);
         } catch (err) {
             console.error('[Journal] parse error:', err);
@@ -103,7 +107,8 @@ function JournalEditor({ content, onChange, isDark }: {
         const unsub = editor.onChange(() => {
             if (isLoadingContent.current) return;
             try {
-                const md = editor.blocksToMarkdownLossy(editor.document);
+                const raw = editor.blocksToMarkdownLossy(editor.document);
+                const md = decodeEmptyLines(raw);
                 loadedContentRef.current = md;
                 onChangeRef.current(md);
             } catch (err) {
