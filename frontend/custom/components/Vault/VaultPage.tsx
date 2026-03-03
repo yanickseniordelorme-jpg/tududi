@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useDebouncedCallback } from 'use-debounce';
-import { Bars3Icon, CheckIcon, ExclamationTriangleIcon, ClipboardDocumentIcon, ClipboardDocumentCheckIcon } from '@heroicons/react/24/outline';
+import { Bars3Icon, CheckIcon, ExclamationTriangleIcon, ClipboardDocumentIcon, ClipboardDocumentCheckIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { useToast } from '../../../components/Shared/ToastContext';
 import VaultSidebar from './VaultSidebar';
 import VaultEditor from './VaultEditor';
@@ -386,6 +386,17 @@ export default function VaultPage() {
                                 ) : (
                                     <ClipboardDocumentIcon className="h-3.5 w-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" />
                                 )}
+                            </button>
+                            <button
+                                onClick={() => {
+                                    if (selectedPath && selectedVault) {
+                                        handleSelectFile(selectedPath, selectedVault);
+                                    }
+                                }}
+                                className="ml-0.5 p-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors shrink-0"
+                                title="Rafraîchir le fichier"
+                            >
+                                <ArrowPathIcon className="h-3.5 w-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" />
                             </button>
                         </>
                     ) : (

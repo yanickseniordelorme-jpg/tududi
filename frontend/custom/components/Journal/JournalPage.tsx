@@ -3,13 +3,14 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
-import { XMarkIcon, ClipboardDocumentIcon, ClipboardDocumentCheckIcon } from '@heroicons/react/24/outline';
+import { XMarkIcon, ClipboardDocumentIcon, ClipboardDocumentCheckIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import '@blocknote/mantine/style.css';
 import '../../styles/vault-editor.css';
 import JournalStats from './JournalStats';
 import TypographySettings, { useTypography } from '../Vault/TypographySettings';
 import {
     fetchEntries,
+    fetchEntry,
     createEntry,
     updateEntry,
     deleteEntry,
@@ -430,6 +431,20 @@ export default function JournalPage() {
                                         ) : (
                                             <ClipboardDocumentIcon className="h-3.5 w-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" />
                                         )}
+                                    </button>
+                                    <button
+                                        onClick={async () => {
+                                            if (selected?.uid) {
+                                                try {
+                                                    const fresh = await fetchEntry(selected.uid);
+                                                    selectEntry(fresh);
+                                                } catch { /* ignore */ }
+                                            }
+                                        }}
+                                        className="ml-0.5 p-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors shrink-0"
+                                        title="Rafraîchir l'entrée"
+                                    >
+                                        <ArrowPathIcon className="h-3.5 w-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" />
                                     </button>
                                 </>
                             ) : (
