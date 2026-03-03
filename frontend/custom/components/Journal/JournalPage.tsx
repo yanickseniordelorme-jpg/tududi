@@ -77,34 +77,31 @@ function JournalEditor({ content, onChange, isDark }: {
         placeholders: { emptyDocument: 'Écris ici... Slash (/) pour les commandes.' },
     });
 
-    const isLoadingContent = useRef(false);
-    const loadedContentRef = useRef<string | null>(null);
     const onChangeRef = useRef(onChange);
     onChangeRef.current = onChange;
+    const initialContentRef = useRef(content);
     const hasLoadedRef = useRef(false);
 
+    // Load content ONCE on mount (key= on parent forces remount on entry switch)
     useEffect(() => {
-        if (!editor) return;
-        if (loadedContentRef.current === content && hasLoadedRef.current) return;
-        loadedContentRef.current = content;
+        if (!editor || hasLoadedRef.current) return;
         hasLoadedRef.current = true;
-        isLoadingContent.current = true;
         try {
-            const blocks = editor.tryParseMarkdownToBlocks(content || '');
+            const blocks = editor.tryParseMarkdownToBlocks(initialContentRef.current || '');
             editor.replaceBlocks(editor.document, blocks);
         } catch (err) {
             console.error('[Journal] parse error:', err);
         }
-        requestAnimationFrame(() => { isLoadingContent.current = false; });
-    }, [editor, content]);
+    }, [editor]);
 
+    // Wire onChange — editor owns its state, we just serialize out
     useEffect(() => {
         if (!editor) return;
+        let skipNext = true; // skip the first onChange fired by replaceBlocks
         const unsub = editor.onChange(() => {
-            if (isLoadingContent.current) return;
+            if (skipNext) { skipNext = false; return; }
             try {
                 const md = editor.blocksToMarkdownLossy(editor.document);
-                loadedContentRef.current = md;
                 onChangeRef.current(md);
             } catch (err) {
                 console.error('[Journal] serialize error:', err);
@@ -142,7 +139,6 @@ export default function JournalPage() {
     const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const currentUidRef = useRef<string | null>(null);
     const contentRef = useRef(content);
-    contentRef.current = content;
 
     // Mobile sidebar
     const [showList, setShowList] = useState(true);
@@ -170,6 +166,7 @@ export default function JournalPage() {
                     setSelected(lastEntry);
                     currentUidRef.current = lastEntry.uid;
                     setContent(lastEntry.content || '');
+                    contentRef.current = lastEntry.content || '';
                     setDate(lastEntry.date);
                     setMood(lastEntry.mood);
                     setEnergy(lastEntry.energy);
@@ -285,6 +282,7 @@ export default function JournalPage() {
         setIsNew(false);
         currentUidRef.current = entry.uid;
         setContent(entry.content || '');
+        contentRef.current = entry.content || '';
         setDate(entry.date);
         setMood(entry.mood);
         setEnergy(entry.energy);
@@ -306,6 +304,7 @@ export default function JournalPage() {
         setIsNew(true);
         currentUidRef.current = null;
         setContent('');
+        contentRef.current = '';
         setDate(todayStr());
         setMood(null);
         setEnergy(null);
@@ -335,7 +334,7 @@ export default function JournalPage() {
 
     // Content change from editor
     function handleContentChange(md: string) {
-        setContent(md);
+        contentRef.current = md;
         scheduleSave();
     }
 
