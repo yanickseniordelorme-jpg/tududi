@@ -100,6 +100,12 @@
 .bn-editor [data-content-type="bulletListItem"],
 .bn-editor [data-content-type="numberedListItem"] {
   color: #d1d5db;
+  line-height: var(--vault-line-height) !important;
+}
+
+.bn-editor [data-content-type="bulletListItem"] .bn-inline-content,
+.bn-editor [data-content-type="numberedListItem"] .bn-inline-content {
+  line-height: var(--vault-line-height) !important;
 }
 
 /* ── Blockquotes ── */
