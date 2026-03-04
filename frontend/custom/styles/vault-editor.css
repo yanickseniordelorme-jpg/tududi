@@ -96,6 +96,11 @@
   line-height: var(--vault-line-height);
 }
 
+/* ── Nested block indent line — remove BlockNote default ── */
+.bn-block-outer .bn-block-outer {
+  border-left: none !important;
+}
+
 /* ── Lists ── */
 .bn-editor [data-content-type="bulletListItem"],
 .bn-editor [data-content-type="numberedListItem"] {
