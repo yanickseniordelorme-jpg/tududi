@@ -263,11 +263,13 @@ function SectionHeader({
     isOpen,
     onToggle,
     onCreateFile,
+    onCreateFolder,
 }: {
     label: string;
     isOpen: boolean;
     onToggle: () => void;
     onCreateFile: () => void;
+    onCreateFolder: () => void;
 }) {
     return (
         <div className="flex items-center px-3 py-1.5 border-b border-gray-200 dark:border-gray-700 group">
@@ -282,13 +284,22 @@ function SectionHeader({
                 )}
                 {label}
             </button>
-            <button
-                onClick={(e) => { e.stopPropagation(); onCreateFile(); }}
-                className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-all"
-                title={`Nouveau fichier — ${label}`}
-            >
-                <PlusIcon className="h-3.5 w-3.5" />
-            </button>
+            <span className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
+                <button
+                    onClick={(e) => { e.stopPropagation(); onCreateFile(); }}
+                    className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                    title={`Nouveau fichier — ${label}`}
+                >
+                    <DocumentPlusIcon className="h-3.5 w-3.5" />
+                </button>
+                <button
+                    onClick={(e) => { e.stopPropagation(); onCreateFolder(); }}
+                    className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                    title={`Nouveau dossier — ${label}`}
+                >
+                    <FolderPlusIcon className="h-3.5 w-3.5" />
+                </button>
+            </span>
         </div>
     );
 }
@@ -371,6 +382,7 @@ export default function VaultSidebar({
                     isOpen={sectionContenuOpen}
                     onToggle={() => toggleSection(SECTION_CONTENU_KEY, setSectionContenuOpen)}
                     onCreateFile={() => onCreateFile('', 'contenu')}
+                    onCreateFolder={() => onCreateFolder('', 'contenu')}
                 />
                 {sectionContenuOpen && (
                     <div className="p-1.5">
@@ -403,6 +415,7 @@ export default function VaultSidebar({
                     isOpen={sectionPersoOpen}
                     onToggle={() => toggleSection(SECTION_PERSO_KEY, setSectionPersoOpen)}
                     onCreateFile={() => onCreateFile('', 'perso')}
+                    onCreateFolder={() => onCreateFolder('', 'perso')}
                 />
                 {sectionPersoOpen && (
                     <div className="p-1.5">
