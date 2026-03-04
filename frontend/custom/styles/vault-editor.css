@@ -97,7 +97,7 @@
 }
 
 /* ── Nested block indent line — remove BlockNote default ── */
-.bn-block-outer .bn-block-outer {
+.bn-block-group .bn-block-group > .bn-block-outer:before {
   border-left: none !important;
 }
 
