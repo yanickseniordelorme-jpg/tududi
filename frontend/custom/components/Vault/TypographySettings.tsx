@@ -13,6 +13,7 @@ export interface TypographyConfig {
     lineHeight: number;
     maxWidth: number;
     blockSpacing: number;
+    listSpacing: number;
 }
 
 const DEFAULTS: TypographyConfig = {
@@ -24,6 +25,7 @@ const DEFAULTS: TypographyConfig = {
     lineHeight: 1.7,
     maxWidth: 900,
     blockSpacing: 3,
+    listSpacing: 1,
 };
 
 const RANGES: Record<keyof TypographyConfig, { min: number; max: number; step: number; unit: string }> = {
@@ -35,6 +37,7 @@ const RANGES: Record<keyof TypographyConfig, { min: number; max: number; step: n
     lineHeight:   { min: 1.2, max: 2.4, step: 0.1, unit: '' },
     maxWidth:     { min: 600, max: 1400, step: 50,  unit: 'px' },
     blockSpacing: { min: 0, max: 12, step: 1,     unit: 'px' },
+    listSpacing:  { min: 0, max: 12, step: 1,     unit: 'px' },
 };
 
 const LABELS: Record<keyof TypographyConfig, string> = {
@@ -45,7 +48,8 @@ const LABELS: Record<keyof TypographyConfig, string> = {
     body: 'Texte',
     lineHeight: 'Interligne',
     maxWidth: 'Largeur',
-    blockSpacing: 'Espacement',
+    blockSpacing: 'Blocs',
+    listSpacing: 'Listes',
 };
 
 function loadConfig(): TypographyConfig {
@@ -70,6 +74,7 @@ export function applyTypographyVars(config: TypographyConfig) {
     root.style.setProperty('--vault-line-height', `${config.lineHeight}`);
     root.style.setProperty('--vault-max-width', `${config.maxWidth}px`);
     root.style.setProperty('--vault-block-spacing', `${config.blockSpacing}px`);
+    root.style.setProperty('--vault-list-spacing', `${config.listSpacing}px`);
 }
 
 export function useTypography() {

@@ -10,6 +10,7 @@
   --vault-line-height: 1.7;
   --vault-max-width: 900px;
   --vault-block-spacing: 3px;
+  --vault-list-spacing: 1px;
 }
 
 /* ── Root editor container ── */
@@ -30,6 +31,12 @@
 .bn-block-outer {
   margin: 0 !important;
   padding: var(--vault-block-spacing) 0 !important;
+}
+
+/* ── List item spacing — séparé de l'espacement blocs ── */
+.bn-block-outer:has([data-content-type="bulletListItem"]),
+.bn-block-outer:has([data-content-type="numberedListItem"]) {
+  padding: var(--vault-list-spacing) 0 !important;
 }
 
 .bn-block {
