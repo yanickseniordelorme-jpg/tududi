@@ -4,6 +4,8 @@ import {
     FolderIcon,
     FolderOpenIcon,
     DocumentTextIcon,
+    DocumentPlusIcon,
+    FolderPlusIcon,
     PlusIcon,
     EllipsisHorizontalIcon,
     ChevronDownIcon,
@@ -103,6 +105,8 @@ function TreeNode({
     onToggleFolder,
     onSelectFile,
     onContextMenu,
+    onCreateFile,
+    onCreateFolder,
 }: {
     node: VaultTreeNode;
     depth: number;
@@ -113,6 +117,8 @@ function TreeNode({
     onToggleFolder: (path: string, vault: VaultName) => void;
     onSelectFile: (path: string, vault: VaultName) => void;
     onContextMenu: (e: React.MouseEvent, node: VaultTreeNode, vault: VaultName) => void;
+    onCreateFile: (folderPath: string, vault: VaultName) => void;
+    onCreateFolder: (parentPath: string, vault: VaultName) => void;
 }) {
     const isFolder = node.type === 'folder';
     // Clé unique = vault:path pour éviter les collisions entre vaults
@@ -136,11 +142,27 @@ function TreeNode({
                         <FolderIcon className="h-4 w-4 mr-1.5 text-gray-400 flex-shrink-0" />
                     )}
                     <span className="truncate font-medium">{node.name}</span>
-                    <span
-                        className="ml-auto opacity-0 group-hover:opacity-100"
-                        onClick={(e) => { e.stopPropagation(); onContextMenu(e, node, currentVault); }}
-                    >
-                        <EllipsisHorizontalIcon className="h-4 w-4 text-gray-400" />
+                    <span className="ml-auto flex items-center gap-0.5 opacity-0 group-hover:opacity-100">
+                        <span
+                            onClick={(e) => { e.stopPropagation(); onCreateFile(node.path, currentVault); }}
+                            className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+                            title="Nouveau fichier ici"
+                        >
+                            <DocumentPlusIcon className="h-3.5 w-3.5" />
+                        </span>
+                        <span
+                            onClick={(e) => { e.stopPropagation(); onCreateFolder(node.path, currentVault); }}
+                            className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+                            title="Nouveau sous-dossier ici"
+                        >
+                            <FolderPlusIcon className="h-3.5 w-3.5" />
+                        </span>
+                        <span
+                            onClick={(e) => { e.stopPropagation(); onContextMenu(e, node, currentVault); }}
+                            className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+                        >
+                            <EllipsisHorizontalIcon className="h-4 w-4" />
+                        </span>
                     </span>
                 </button>
                 {isExpanded && node.children && (
@@ -157,6 +179,8 @@ function TreeNode({
                                 onToggleFolder={onToggleFolder}
                                 onSelectFile={onSelectFile}
                                 onContextMenu={onContextMenu}
+                                onCreateFile={onCreateFile}
+                                onCreateFolder={onCreateFolder}
                             />
                         ))}
                     </div>
@@ -365,6 +389,8 @@ export default function VaultSidebar({
                                     onToggleFolder={onToggleFolder}
                                     onSelectFile={onSelectFile}
                                     onContextMenu={handleContextMenu}
+                                    onCreateFile={onCreateFile}
+                                    onCreateFolder={onCreateFolder}
                                 />
                             ))
                         )}
@@ -395,6 +421,8 @@ export default function VaultSidebar({
                                     onToggleFolder={onToggleFolder}
                                     onSelectFile={onSelectFile}
                                     onContextMenu={handleContextMenu}
+                                    onCreateFile={onCreateFile}
+                                    onCreateFolder={onCreateFolder}
                                 />
                             ))
                         )}
