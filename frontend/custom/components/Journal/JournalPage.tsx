@@ -77,31 +77,45 @@ function JournalEditor({ content, onChange, isDark }: {
         placeholders: { emptyDocument: 'Écris ici... Slash (/) pour les commandes.' },
     });
 
+    // Guard: skip onChange when programmatically loading content
+    const isLoadingContent = useRef(false);
+    // Track which content string is currently loaded
+    const loadedContentRef = useRef<string | null>(null);
+    // Stable onChange ref
     const onChangeRef = useRef(onChange);
     onChangeRef.current = onChange;
-    const initialContentRef = useRef(content);
+    // Track if initial load is done
     const hasLoadedRef = useRef(false);
 
-    // Load content ONCE on mount (key= on parent forces remount on entry switch)
+    // Load content into editor on mount or when content prop changes (same pattern as VaultEditor)
     useEffect(() => {
-        if (!editor || hasLoadedRef.current) return;
+        if (!editor) return;
+        if (loadedContentRef.current === content && hasLoadedRef.current) return;
+
+        loadedContentRef.current = content;
         hasLoadedRef.current = true;
+        isLoadingContent.current = true;
+
         try {
-            const blocks = editor.tryParseMarkdownToBlocks(initialContentRef.current || '');
+            const blocks = editor.tryParseMarkdownToBlocks(content || '');
             editor.replaceBlocks(editor.document, blocks);
         } catch (err) {
             console.error('[Journal] parse error:', err);
         }
-    }, [editor]);
 
-    // Wire onChange — editor owns its state, we just serialize out
+        requestAnimationFrame(() => {
+            isLoadingContent.current = false;
+        });
+    }, [editor, content]);
+
+    // Wire onChange — subscribe once
     useEffect(() => {
         if (!editor) return;
-        let skipNext = true; // skip the first onChange fired by replaceBlocks
         const unsub = editor.onChange(() => {
-            if (skipNext) { skipNext = false; return; }
+            if (isLoadingContent.current) return;
             try {
                 const md = editor.blocksToMarkdownLossy(editor.document);
+                loadedContentRef.current = md;
                 onChangeRef.current(md);
             } catch (err) {
                 console.error('[Journal] serialize error:', err);
@@ -335,6 +349,7 @@ export default function JournalPage() {
     // Content change from editor
     function handleContentChange(md: string) {
         contentRef.current = md;
+        setContent(md);
         scheduleSave();
     }
 
@@ -538,7 +553,6 @@ export default function JournalPage() {
                         {/* BlockNote */}
                         <div className="flex-1 overflow-y-auto vault-editor-scroll">
                             <JournalEditor
-                                key={currentUidRef.current || 'new'}
                                 content={content}
                                 onChange={handleContentChange}
                                 isDark={isDark}
