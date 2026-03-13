@@ -20,7 +20,7 @@ import {
     renameItem,
 } from '../../utils/vaultService';
 
-type VaultName = 'contenu' | 'perso';
+type VaultName = 'contenu' | 'reseaux' | 'perso';
 type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error';
 
 function isDarkModeEnabled(): boolean {
@@ -52,8 +52,9 @@ function slugify(name: string): string {
 export default function VaultPage() {
     const { showSuccessToast, showErrorToast } = useToast();
 
-    // Trees pour les deux vaults
+    // Trees pour les trois vaults
     const [treeContenu, setTreeContenu] = useState<VaultTreeNode[]>([]);
+    const [treeReseaux, setTreeReseaux] = useState<VaultTreeNode[]>([]);
     const [treePerso, setTreePerso] = useState<VaultTreeNode[]>([]);
 
     // Sélection : vault + chemin
@@ -85,11 +86,13 @@ export default function VaultPage() {
     async function loadTrees() {
         setIsTreeLoading(true);
         try {
-            const [dataContenu, dataPerso] = await Promise.all([
+            const [dataContenu, dataReseaux, dataPerso] = await Promise.all([
                 fetchTree('contenu'),
+                fetchTree('reseaux'),
                 fetchTree('perso'),
             ]);
             setTreeContenu(dataContenu);
+            setTreeReseaux(dataReseaux);
             setTreePerso(dataPerso);
 
             // Restore last file from localStorage ou query param
@@ -283,7 +286,9 @@ export default function VaultPage() {
 
     // Breadcrumb label
     function getBreadcrumbVaultLabel(vault: VaultName): string {
-        return vault === 'perso' ? 'Perso' : 'Contenu';
+        if (vault === 'perso') return 'Perso';
+        if (vault === 'reseaux') return 'Réseaux';
+        return 'Contenu';
     }
 
     // Save status badge
@@ -418,6 +423,7 @@ export default function VaultPage() {
                     <div className="flex-1 overflow-hidden">
                         <VaultSidebar
                             treeContenu={treeContenu}
+                            treeReseaux={treeReseaux}
                             treePerso={treePerso}
                             selectedPath={selectedPath}
                             selectedVault={selectedVault}
@@ -448,6 +454,7 @@ export default function VaultPage() {
                             <div className="flex-1 overflow-hidden">
                                 <VaultSidebar
                                     treeContenu={treeContenu}
+                                    treeReseaux={treeReseaux}
                                     treePerso={treePerso}
                                     selectedPath={selectedPath}
                                     selectedVault={selectedVault}
@@ -486,11 +493,13 @@ export default function VaultPage() {
                                 onTypoUpdate={typoUpdate}
                                 onTypoReset={typoReset}
                                 onClassified={async (newPath) => {
-                                    const [dataContenu, dataPerso] = await Promise.all([
+                                    const [dataContenu, dataReseaux, dataPerso] = await Promise.all([
                                         fetchTree('contenu'),
+                                        fetchTree('reseaux'),
                                         fetchTree('perso'),
                                     ]);
                                     setTreeContenu(dataContenu);
+                                    setTreeReseaux(dataReseaux);
                                     setTreePerso(dataPerso);
                                     setSelectedPath(newPath);
                                     window.history.replaceState({}, '', '/custom/vault?path=' + encodeURIComponent(newPath));

@@ -14,7 +14,7 @@ import {
 import { getApiPath } from '../../../config/paths';
 import { getDefaultHeaders } from '../../../utils/authUtils';
 
-type VaultName = 'contenu' | 'perso';
+type VaultName = 'contenu' | 'reseaux' | 'perso';
 
 interface Area { id: number; name: string; uid?: string; }
 

@@ -17,15 +17,18 @@ function getVaultLink() {
 
 // --- Path security ---
 
-const VAULT_WHITELIST = ['contenu', 'perso'];
+const VAULT_WHITELIST = ['contenu', 'reseaux', 'perso'];
 
 function getVaultRoot(vaultName) {
     var name = vaultName || 'contenu';
     if (!VAULT_WHITELIST.includes(name)) {
-        throw { code: 400, message: 'Vault invalide : doit être contenu ou perso' };
+        throw { code: 400, message: 'Vault invalide : doit être contenu, reseaux ou perso' };
     }
     if (name === 'perso') {
         return path.resolve(config.vaultPersoPath);
+    }
+    if (name === 'reseaux') {
+        return path.resolve(config.vaultReseauxPath);
     }
     return path.resolve(config.vaultPath);
 }

@@ -14,7 +14,7 @@ import type {
     VaultLink,
 } from '../types/vault';
 
-type VaultName = 'contenu' | 'perso';
+type VaultName = 'contenu' | 'reseaux' | 'perso';
 
 function vaultParam(vault?: VaultName): string {
     return vault && vault !== 'contenu' ? `vault=${vault}` : 'vault=contenu';

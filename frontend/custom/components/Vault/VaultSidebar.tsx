@@ -13,10 +13,11 @@ import {
 } from '@heroicons/react/24/outline';
 import type { VaultTreeNode } from '../../types/vault';
 
-type VaultName = 'contenu' | 'perso';
+type VaultName = 'contenu' | 'reseaux' | 'perso';
 
 interface VaultSidebarProps {
     treeContenu: VaultTreeNode[];
+    treeReseaux: VaultTreeNode[];
     treePerso: VaultTreeNode[];
     selectedPath: string | null;
     selectedVault: VaultName | null;
@@ -232,6 +233,7 @@ function TreeSkeleton() {
 
 const STORAGE_KEY = 'vault-expanded-folders';
 const SECTION_CONTENU_KEY = 'vault-section-contenu-open';
+const SECTION_RESEAUX_KEY = 'vault-section-reseaux-open';
 const SECTION_PERSO_KEY = 'vault-section-perso-open';
 
 function loadExpandedFolders(): Set<string> {
@@ -308,6 +310,7 @@ function SectionHeader({
 
 export default function VaultSidebar({
     treeContenu,
+    treeReseaux,
     treePerso,
     selectedPath,
     selectedVault,
@@ -321,6 +324,7 @@ export default function VaultSidebar({
     const [expandedFolders, setExpandedFolders] = useState<Set<string>>(loadExpandedFolders);
     const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
     const [sectionContenuOpen, setSectionContenuOpen] = useState(() => loadSectionOpen(SECTION_CONTENU_KEY, true));
+    const [sectionReseauxOpen, setSectionReseauxOpen] = useState(() => loadSectionOpen(SECTION_RESEAUX_KEY, false));
     const [sectionPersoOpen, setSectionPersoOpen] = useState(() => loadSectionOpen(SECTION_PERSO_KEY, true));
 
     const toggleSection = useCallback((key: string, setter: React.Dispatch<React.SetStateAction<boolean>>) => {
@@ -397,6 +401,39 @@ export default function VaultSidebar({
                                     selectedPath={selectedPath}
                                     selectedVault={selectedVault}
                                     currentVault="contenu"
+                                    expandedFolders={expandedFolders}
+                                    onToggleFolder={onToggleFolder}
+                                    onSelectFile={onSelectFile}
+                                    onContextMenu={handleContextMenu}
+                                    onCreateFile={onCreateFile}
+                                    onCreateFolder={onCreateFolder}
+                                />
+                            ))
+                        )}
+                    </div>
+                )}
+
+                {/* Section RÉSEAUX SOCIAUX */}
+                <SectionHeader
+                    label="Réseaux sociaux"
+                    isOpen={sectionReseauxOpen}
+                    onToggle={() => toggleSection(SECTION_RESEAUX_KEY, setSectionReseauxOpen)}
+                    onCreateFile={() => onCreateFile('', 'reseaux')}
+                    onCreateFolder={() => onCreateFolder('', 'reseaux')}
+                />
+                {sectionReseauxOpen && (
+                    <div className="p-1.5">
+                        {treeReseaux.length === 0 ? (
+                            <p className="text-xs text-gray-500 dark:text-gray-400 p-2 text-center">Vault vide</p>
+                        ) : (
+                            treeReseaux.map((node) => (
+                                <TreeNode
+                                    key={node.path}
+                                    node={node}
+                                    depth={0}
+                                    selectedPath={selectedPath}
+                                    selectedVault={selectedVault}
+                                    currentVault="reseaux"
                                     expandedFolders={expandedFolders}
                                     onToggleFolder={onToggleFolder}
                                     onSelectFile={onSelectFile}
