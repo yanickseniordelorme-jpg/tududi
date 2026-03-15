@@ -34,4 +34,8 @@ router.get('/vault/links', controller.getLinks);
 router.post('/vault/links', controller.createLink);
 router.delete('/vault/links/:uid', controller.deleteLink);
 
+// Project/Task note creation
+router.post('/vault/project-note/:projectUid', controller.createProjectNote);
+router.post('/vault/task-note/:taskUid', controller.createTaskNote);
+
 module.exports = router;

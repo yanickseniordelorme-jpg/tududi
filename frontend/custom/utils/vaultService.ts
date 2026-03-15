@@ -182,6 +182,35 @@ export const deleteLink = async (uid: string): Promise<void> => {
     await handleAuthResponse(response, 'Failed to delete vault link.');
 };
 
+// Project/Task note creation
+export const createProjectNote = async (
+    projectUid: string,
+    title: string
+): Promise<{ file: VaultFileContent; links: VaultLink[] }> => {
+    const response = await fetch(getApiPath(`v1/vault/project-note/${projectUid}`), {
+        method: 'POST',
+        credentials: 'include',
+        headers: getPostHeaders(),
+        body: JSON.stringify({ title }),
+    });
+    await handleAuthResponse(response, 'Failed to create project note.');
+    return response.json();
+};
+
+export const createTaskNote = async (
+    taskUid: string,
+    title: string
+): Promise<{ file: VaultFileContent; links: VaultLink[] }> => {
+    const response = await fetch(getApiPath(`v1/vault/task-note/${taskUid}`), {
+        method: 'POST',
+        credentials: 'include',
+        headers: getPostHeaders(),
+        body: JSON.stringify({ title }),
+    });
+    await handleAuthResponse(response, 'Failed to create task note.');
+    return response.json();
+};
+
 // Global tags — agrégation cross-module
 export interface GlobalTag {
     name: string;

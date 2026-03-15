@@ -2,6 +2,7 @@
 'use strict';
 
 var service = require('./service');
+var projectFolders = require('./projectFolders');
 var logService = require('../../../services/logService');
 var globalTagsService = require('../tags/service');
 
@@ -234,6 +235,42 @@ async function deleteLink(req, res) {
     }
 }
 
+// POST /vault/project-note/:projectUid
+async function createProjectNote(req, res) {
+    try {
+        var userId = req.currentUser ? req.currentUser.id : null;
+        if (!userId) {
+            return res.status(401).json({ error: 'Non authentifié' });
+        }
+        var title = req.body && req.body.title;
+        if (!title) {
+            return res.status(400).json({ error: 'Paramètre "title" requis' });
+        }
+        var result = await projectFolders.createProjectNote(req.params.projectUid, title, userId);
+        res.status(201).json(result);
+    } catch (err) {
+        handleError(res, err);
+    }
+}
+
+// POST /vault/task-note/:taskUid
+async function createTaskNote(req, res) {
+    try {
+        var userId = req.currentUser ? req.currentUser.id : null;
+        if (!userId) {
+            return res.status(401).json({ error: 'Non authentifié' });
+        }
+        var title = req.body && req.body.title;
+        if (!title) {
+            return res.status(400).json({ error: 'Paramètre "title" requis' });
+        }
+        var result = await projectFolders.createTaskNote(req.params.taskUid, title, userId);
+        res.status(201).json(result);
+    } catch (err) {
+        handleError(res, err);
+    }
+}
+
 module.exports = {
     classifyVault: classifyVault,
     getRawFile: getRawFile,
@@ -248,4 +285,6 @@ module.exports = {
     getLinks: getLinks,
     createLink: createLink,
     deleteLink: deleteLink,
+    createProjectNote: createProjectNote,
+    createTaskNote: createTaskNote,
 };

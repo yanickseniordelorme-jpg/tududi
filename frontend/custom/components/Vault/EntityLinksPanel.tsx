@@ -2,13 +2,14 @@
 // Shows vault files linked to a Tududi entity (task, project, note)
 // Designed to be embedded in existing TaskDetail, NoteDetails, etc.
 import React, { useState, useEffect, useCallback } from 'react';
-import { DocumentTextIcon, XMarkIcon, FolderOpenIcon } from '@heroicons/react/24/outline';
+import { DocumentTextIcon, XMarkIcon, FolderOpenIcon, PlusIcon } from '@heroicons/react/24/outline';
 import type { VaultLink } from '../../types/vault';
-import { fetchLinks, deleteLink } from '../../utils/vaultService';
+import { fetchLinks, deleteLink, createProjectNote, createTaskNote } from '../../utils/vaultService';
 
 interface EntityLinksPanelProps {
     entityType: 'task' | 'project' | 'note' | 'area';
     entityUid: string;
+    entityName?: string;
     onNavigateToVault?: (path: string) => void;
     compact?: boolean;
 }
@@ -16,11 +17,15 @@ interface EntityLinksPanelProps {
 export default function EntityLinksPanel({
     entityType,
     entityUid,
+    entityName,
     onNavigateToVault,
     compact = false,
 }: EntityLinksPanelProps) {
     const [links, setLinks] = useState<VaultLink[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [showCreateForm, setShowCreateForm] = useState(false);
+    const [noteTitle, setNoteTitle] = useState('');
+    const [isCreating, setIsCreating] = useState(false);
 
     const loadLinks = useCallback(async () => {
         if (!entityUid) return;
@@ -56,8 +61,29 @@ export default function EntityLinksPanel({
         }
     };
 
-    // Don't render if no links and loading is done
-    if (!isLoading && links.length === 0) return null;
+    const handleCreateNote = async () => {
+        if (!noteTitle.trim() || isCreating) return;
+        setIsCreating(true);
+        try {
+            if (entityType === 'project') {
+                await createProjectNote(entityUid, noteTitle.trim());
+            } else if (entityType === 'task') {
+                await createTaskNote(entityUid, noteTitle.trim());
+            }
+            setNoteTitle('');
+            setShowCreateForm(false);
+            await loadLinks();
+        } catch (err) {
+            console.error('[EntityLinks] Failed to create note:', err);
+        } finally {
+            setIsCreating(false);
+        }
+    };
+
+    const canCreate = entityName && (entityType === 'project' || entityType === 'task');
+
+    // Don't render if no links, no create capability, and loading is done
+    if (!isLoading && links.length === 0 && !canCreate) return null;
 
     if (isLoading) {
         return compact ? null : (
@@ -92,7 +118,42 @@ export default function EntityLinksPanel({
                 <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
                     Fichiers Vault ({links.length})
                 </span>
+                {canCreate && (
+                    <button
+                        onClick={() => setShowCreateForm(!showCreateForm)}
+                        className="ml-auto p-0.5 rounded text-gray-400 hover:text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                        title="Créer une note"
+                    >
+                        <PlusIcon className="h-3.5 w-3.5" />
+                    </button>
+                )}
             </div>
+
+            {showCreateForm && (
+                <div className="flex items-center gap-1.5 mb-2 px-2">
+                    <input
+                        type="text"
+                        value={noteTitle}
+                        onChange={(e) => setNoteTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleCreateNote();
+                            if (e.key === 'Escape') { setShowCreateForm(false); setNoteTitle(''); }
+                        }}
+                        placeholder="Titre de la note..."
+                        className="flex-1 text-sm px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        autoFocus
+                        disabled={isCreating}
+                    />
+                    <button
+                        onClick={handleCreateNote}
+                        disabled={!noteTitle.trim() || isCreating}
+                        className="text-xs px-2 py-1 rounded bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                        {isCreating ? '...' : 'Créer'}
+                    </button>
+                </div>
+            )}
+
             <div className="space-y-1">
                 {links.map((link) => {
                     const filename = link.vault_path.split('/').pop()?.replace('.md', '') || link.vault_path;

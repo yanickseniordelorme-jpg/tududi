@@ -29,6 +29,10 @@ function registerRoutes(app, basePath, requireAuth) {
                 app.use(basePath, requireAuth, module.routes);
                 console.log(`[AS] Module loaded: ${mod}`);
             }
+            if (typeof module.init === 'function') {
+                module.init();
+                console.log(`[AS] Module initialized: ${mod}`);
+            }
         }
     }
 }

@@ -1102,7 +1102,7 @@ const ProjectDetails: React.FC = () => {
                     )}
 
                     {/* === AVANCER SIMPLEMENT === Vault bidirectional links */}
-                    {project && <EntityLinksPanel entityType="project" entityUid={project.uid} />}
+                    {project && <EntityLinksPanel entityType="project" entityUid={project.uid} entityName={project.name} />}
 
                     <ProjectModal
                         isOpen={isModalOpen}

@@ -1229,7 +1229,7 @@ const TaskDetails: React.FC = () => {
 
                     {/* Vault links */}
                     {task.uid && (
-                        <EntityLinksPanel entityType="task" entityUid={task.uid} />
+                        <EntityLinksPanel entityType="task" entityUid={task.uid} entityName={task.name} />
                     )}
 
                     {activePill === 'activity' && (
